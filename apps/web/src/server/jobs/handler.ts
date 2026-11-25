@@ -3,6 +3,8 @@ import type { DbClient } from "@simulator-ikpa/db";
 import { notificationDeliveries } from "@simulator-ikpa/db/schema";
 import { and, eq, lte } from "drizzle-orm";
 import { sendMail } from "../mailer.server";
+import { deliveryFailureNeedsAlert, sendOpsAlert } from "../ops-alert.server";
+import { currentRequestId } from "../request-log.server";
 
 type DeliveryErrorCode = string;
 
@@ -41,6 +43,7 @@ export function rejectUnauthorizedJob(headers: Headers): void {
 
 function newRequestId(): string {
 	return (
+		currentRequestId() ??
 		"req_" +
 		Date.now().toString(36) +
 		"_" +
@@ -231,6 +234,12 @@ async function processDueDeliveries(
 				.where(eq(notificationDeliveries.id, row.id));
 			failed++;
 		}
+	}
+	if (deliveryFailureNeedsAlert(sent, failed)) {
+		await sendOpsAlert("Pengiriman reminder gagal", [
+			`Gagal: ${failed} dari ${sent + failed} delivery pada batch ini.`,
+			"Periksa menu Risiko & Reminder di panel Admin KPPN dan kirim ulang delivery yang gagal.",
+		]);
 	}
 	return { sent, failed };
 }

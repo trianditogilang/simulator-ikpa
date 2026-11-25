@@ -42,6 +42,25 @@ Hanya `select` — jangan ubah atau hapus baris audit lewat SQL.
 - Akun yang emailnya dilepas (`released-<id>@released.invalid`) tidak menyimpan
   email lamanya; cari lewat `users.name` atau `actor_id`.
 
+## Log dan alert (F13-11)
+
+Aplikasi menulis satu baris JSON per request ke stdout (`event: "request"`:
+method, path tanpa query, status, `durationMs`, `requestId`) dan Docker merotasinya
+(5 × 10 MB per service). Header, cookie, query, body, dan penerima email tidak
+pernah dicatat. `requestId` sama dengan header respons `x-request-id` dan kolom
+`audit_logs.request_id`, jadi laporan pengguna dapat ditelusuri ke audit.
+
+```
+docker compose --env-file .env.compose.local --env-file .env.smtp.local logs --since 24h app | grep -E '"level":"(warn|error)"'
+```
+
+Alert (`event: "ops_alert"`) dikirim ke `ALERT_EMAIL` (dipisah koma) untuk: job
+`/api/jobs/*` gagal (selain secret salah), delivery gagal ≥ 10% dalam satu batch,
+import tertahan > 5 menit di `committing`, dan publish rule set ditolak invariant.
+Bila SMTP sendiri mati, email alert ikut gagal; baris `ops_alert` dan
+`ops_alert_failed` tetap ada di log. Path `/_serverFn/<id>` adalah base64 dari
+nama berkas dan fungsi server.
+
 ## Reminder and delivery
 
 - Periksa policy mandatory Tagihan, Output, dan GUP/PTUP.

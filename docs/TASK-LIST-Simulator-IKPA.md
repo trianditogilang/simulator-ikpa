@@ -1022,6 +1022,7 @@ Route lama jangan dihapus. IA domain-centric diarsip di docs/future_plan.md.
 - [ ] **F13-11 â€” Tambahkan observability dan alert.** [Role: DevOps Agent]
   **Scope:** Structured logs, request ID, redaction, calculation latency, job/delivery/import failures, publish errors  
   **DoD:** Alert harian/job gagal, delivery threshold, stuck import, dan publish failure dapat diuji. Sesuai ADR-008, log ditulis terstruktur ke stdout dengan rotasi di host VPS dan alert dikirim lewat SMTP; layanan observability di luar Indonesia tidak dipakai.
+  **Evidence 2026-11-25 (Needs Fix, belum dicentang):** request middleware global menulis log JSON per request dengan request ID yang sama di header respons dan `audit_logs.request_id`; alert `ALERT_EMAIL` untuk keempat kondisi DoD; rotasi `json-file` 5 × 10 MB. Drill lokal: delivery gagal dan import macet masing-masing mengirim alert ke Mailpit; secret salah tidak. Belum: verifikasi di VPS (F13-09) dan penerima `ALERT_EMAIL` dari pemilik. Rincian: DEVLOG Session 328.
 
 - [x] **F13-12 â€” Buat runbook operasional.** [Role: Technical Writer]
   **Files:** `docs/runbook-operations.md`, `docs/runbook-incidents.md`  

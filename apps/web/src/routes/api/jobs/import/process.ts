@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { handleImportJob } from "@/server/import/process-job";
+import { alertJobFailure } from "@/server/ops-alert.server";
 
 export const Route = createFileRoute("/api/jobs/import/process")({
 	server: {
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/api/jobs/import/process")({
 					const err = e as Error & { statusCode?: number; code?: string };
 					const code = err.code ?? "UNKNOWN";
 					const status = err.statusCode ?? 500;
+					await alertJobFailure("import/process", status, code);
 					return new Response(JSON.stringify({ code, message: err.message.slice(0, 200) }), {
 						status,
 						headers: { "content-type": "application/json" },

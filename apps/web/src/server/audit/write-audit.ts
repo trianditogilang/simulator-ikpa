@@ -1,5 +1,6 @@
 import type { DbClient } from "@simulator-ikpa/db";
 import { auditLogs } from "@simulator-ikpa/db/schema";
+import { currentRequestId } from "../request-log.server";
 
 const SENSITIVE_KEYS = new Set([
 	"password",
@@ -62,7 +63,7 @@ export async function writeAudit(
 			orgId: params.orgId ?? null,
 			ruleSetVersion: params.ruleSetVersion ?? null,
 			policyId: params.policyId ?? null,
-			requestId: params.requestId ?? null,
+			requestId: params.requestId ?? currentRequestId() ?? null,
 		})
 		.returning();
 

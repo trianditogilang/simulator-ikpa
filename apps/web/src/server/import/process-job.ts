@@ -2,12 +2,14 @@ import { createDbClient } from "@simulator-ikpa/db";
 import { importJobs } from "@simulator-ikpa/db/schema";
 import { and, eq, lt } from "drizzle-orm";
 import { rejectUnauthorizedJob } from "../jobs/handler";
+import { sendOpsAlert } from "../ops-alert.server";
+import { currentRequestId } from "../request-log.server";
 
 // ponytail: import async handled inline for <10k rows; the scheduler only recovers stuck jobs & re-validates uploaded
 // ceiling = large async queue; upgrade to dedicated worker if throughput matters
 
 function newRequestId(): string {
-	return `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+	return currentRequestId() ?? `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export async function handleImportJob(
@@ -39,6 +41,13 @@ export async function handleImportJob(
 		} catch {
 			// safe
 		}
+	}
+
+	if (stuckRecovered > 0) {
+		await sendOpsAlert("Import macet dihentikan", [
+			`${stuckRecovered} job import tertahan > 5 menit pada status committing dan ditandai gagal.`,
+			"Pengguna perlu mengunggah ulang berkasnya.",
+		]);
 	}
 
 	// For future: process uploaded pending (not used now because upload is sync). Keep for completeness.

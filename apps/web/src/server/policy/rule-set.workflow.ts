@@ -4,6 +4,7 @@ import { validateInvariants } from "@simulator-ikpa/ikpa-engine";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { writeAudit } from "../audit/write-audit";
+import { sendOpsAlert } from "../ops-alert.server";
 
 const createDraftSchema = z.strictObject({
 	year: z.number().int().min(2020).max(2100),
@@ -70,10 +71,15 @@ export async function publishRuleSet(
 		throw new Error("sourceRegulation & changeNotes wajib sebelum publish");
 	// check invariant again
 	const inv = validateInvariants(row.configJson as never);
-	if (inv.length)
+	if (inv.length) {
+		await sendOpsAlert("Publish rule set gagal validasi", [
+			`Rule set: ${row.version}`,
+			`Pelanggaran invariant: ${inv.length}`,
+		]);
 		throw new Error(
 			`Invariant blocked publish: ${inv.map((i) => i.message).join("; ")}`,
 		);
+	}
 
 	const [published] = await db
 		.update(ruleSets)

@@ -25,6 +25,7 @@ import {
 } from "./auth-emails.server";
 import { getServerAuthSession } from "./auth-session.server";
 import { registerSatkerForUser } from "./domains/settings.server";
+import { currentRequestId } from "./request-log.server";
 import { failIfProduction } from "./runtime-guards";
 
 function getDatabase() {
@@ -115,7 +116,7 @@ async function hardDeleteUserAndCleanup(
 		.select({ orgId: userAccesses.orgId })
 		.from(userAccesses)
 		.where(eq(userAccesses.userId, input.targetUserId));
-	await hardDeleteUser(db, input);
+	await hardDeleteUser(db, { ...input, requestId: currentRequestId() });
 	for (const orgId of new Set(rows.map((row) => row.orgId).filter(Boolean))) {
 		await cleanupOrphanOrganization(db, orgId);
 	}
@@ -598,6 +599,7 @@ export const assignUserAccessFn = createServerFn({ method: "POST" })
 					actorUserId,
 					targetUserId: targetUser.id,
 					orgId: operatorOrgId,
+					requestId: currentRequestId(),
 				});
 				return { success: true, accessId: created.id };
 			} else {
@@ -620,6 +622,7 @@ export const assignUserAccessFn = createServerFn({ method: "POST" })
 					actorUserId,
 					targetUserId: targetUser.id,
 					kppnScopeId,
+					requestId: currentRequestId(),
 				});
 				return { success: true, accessId: created.id };
 			}

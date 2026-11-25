@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { assertOperatorOrgScope } from "@simulator-ikpa/access-control";
 import type { AccessResolution } from "@simulator-ikpa/contracts";
 import type { DbClient } from "@simulator-ikpa/db";
+import { logEvent } from "../request-log.server";
 import {
 	assessmentExclusionPolicies,
 	assessmentExclusionProposals,
@@ -71,6 +72,7 @@ export async function calculateAndPersistSnapshot(
 	params: CalculateParams,
 	meta: { actorId: string },
 ) {
+	const started = performance.now();
 	const { orgId } = assertOperatorOrgScope(access, params.orgId);
 
 	const [fy] = await db
@@ -802,5 +804,10 @@ export async function calculateAndPersistSnapshot(
 		};
 	};
 
-	return db.transaction((tx) => doPersist(tx as unknown as DbClient));
+	const persisted = await db.transaction((tx) => doPersist(tx as unknown as DbClient));
+	logEvent("calculation", {
+		simulationType: params.simulationType,
+		durationMs: Math.round(performance.now() - started),
+	});
+	return persisted;
 }

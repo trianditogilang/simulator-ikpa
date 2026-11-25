@@ -23,6 +23,8 @@ const serverEnvSchema = z.object({
 		.default("notifikasi-ikpa@kemenkeu.go.id"),
 	// Bearer secret the VPS scheduler sends to /api/jobs/* (ADR-008, MIG-04).
 	JOB_SECRET: z.string().min(32).optional(),
+	// Operations alerts (F13-11), comma-separated; unset = log line only.
+	ALERT_EMAIL: z.string().optional(),
 	APP_URL: z.string().default("http://localhost:3000"),
 });
 

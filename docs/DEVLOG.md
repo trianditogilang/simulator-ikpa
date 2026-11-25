@@ -31,6 +31,27 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 
 ## Recent Sessions
 
+### Session 328 - 2026-11-25
+**Status:** Needs Fix — F13-11: log terstruktur, request ID, dan alert SMTP terimplementasi dan teruji lokal; verifikasi VPS menunggu F13-09
+- **Pemilihan task:** setelah MIG-07, semua task lain menunggu keputusan pemilik. F13-11 hanya bergantung pada MIG-04/MIG-05 (selesai). Pemilik memutus integrasi Vercel dari repo pada sesi ini.
+- **Diubah:**
+  - `start.ts`: request middleware global (satu-satunya) memanggil `withRequestLog` di `server/request-log.server.ts`. Middleware menulis satu baris JSON per request (`requestId`, method, path tanpa query, status, `durationMs`) dan mengembalikan `x-request-id`. Request ID disimpan di `AsyncLocalStorage` (Node), sehingga `writeAudit`, empat pemanggil `@simulator-ikpa/access-control`, dan respons endpoint job memakai ID yang sama tanpa mengubah tiap ServerFn.
+  - `server/ops-alert.server.ts`: `sendOpsAlert` selalu menulis log `ops_alert` dan mengirim email ke `ALERT_EMAIL` (dipisah koma) bila di-set. Fungsi ini tidak pernah melempar error.
+  - Alert dipasang di empat titik: catch tiga route `/api/jobs/*` (kecuali 401), `processDueDeliveries` (gagal ≥ 10% per batch), pemulihan import `committing` > 5 menit, dan publish rule set yang ditolak invariant (TSD §10.4).
+  - `calculate.ts` menulis `event: "calculation"` dengan durasi.
+  - `docker-compose.yml`: driver `json-file` 5 × 10 MB untuk db/app/scheduler/proxy; `ALERT_EMAIL` diteruskan ke app; `.env.example` dan `env.server.ts` diperbarui.
+- **Pemeriksaan TanStack:** panduan Intent `start-core/middleware` dan `execution-model` dimuat sesuai `AGENTS.md`, dan context7 dipakai untuk API request middleware. Tipe `next()` bisa sinkron atau Promise, jadi `withRequestLog` menerima keduanya. Build tidak memuat `async_hooks` di aset klien.
+- **Verifikasi (database uji `f13test`, dihapus setelahnya; build produksi `NODE_ENV=production` di `:3100`, SMTP ke Mailpit):**
+  - `npm run check` exit 0: 48 file/333 test (7 test baru: redaksi query/cookie/authorization/body, redirect berheader immutable, alert tanpa penerima, penerima tidak tercatat di log, SMTP gagal tidak melempar, 401 tanpa alert, ambang 10%); lint 0 error/74 warning.
+  - Integration F13-02 102 lulus + 2 skip, dua kali.
+  - E2E Operator 12/12, Admin 12/12, smoke 2/2 setelah perubahan terakhir; `check:generated-routes` dan secret scan lulus.
+  - Dari 167 baris log dev server pada integration, tidak ada email, token, cookie, atau query; enam baris yang tertangkap pola hanya memuat kata "password" di path `/api/auth/email-otp/...`.
+  - Drill: satu delivery dengan penerima tidak valid dan satu import `committing` berumur 10 menit, lalu job dipanggil dengan secret. Hasilnya dua email (`[Simulator IKPA] Pengiriman reminder gagal`, `[Simulator IKPA] Import macet dihentikan`) tiba di Mailpit untuk penerima drill, dan request ID di email sama dengan baris log dan `requestId` respons job. Job dengan secret salah menjawab 401 tanpa alert.
+  - Audit: percobaan pertama hanya 2/4 baris membawa `request_id` (`grant_operator_access` ditulis paket access-control); setelah keempat pemanggilnya meneruskan ID, 4/4.
+- **Sengaja tidak dikerjakan:** actor/org ID di baris request (dapat ditelusuri lewat `audit_logs.request_id`; menghindari query sesi tambahan per request), parsing kode error dari body respons, dashboard metrik, dan uptime check dari luar host (bila aplikasi atau SMTP mati total tidak ada email; dicatat di observability baseline untuk F13-10).
+- **Belum diverifikasi:** rotasi log dan alert lewat Gmail SMTP di VPS (F13-09); alert publish rule set yang ditolak invariant belum diuji, karena belum ada test atau fixture untuk publish yang ditolak (hanya typecheck; fungsi alert yang dipanggilnya diuji unit).
+- **Keputusan pemilik:** alamat penerima `ALERT_EMAIL`; ambang 10% per batch dan batas import 5 menit adalah default yang dapat diubah.
+
 ### Session 327 - 2026-11-25
 **Status:** Completed — MIG-07: gate Fase 13 hijau ulang pada stack baru, lokal dan di Quality Gate GitHub
 - **Penutupan (setelah pemilik menyetujui push):** `266d47e` di-push ke `staging`; PR #1 (`staging` → `main`, sudah terbuka sejak September) memuat 21 commit. Quality Gate `45540194127` hijau di seluruh langkah, tanpa secret repository: 47 file unit, migrate + seed database kosong, integration 102 lulus + 2 skip, lint, generated routes, secret scan, audit exit 0 (8 moderate), build, dan smoke 2/2.

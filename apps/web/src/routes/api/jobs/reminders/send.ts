@@ -1,6 +1,7 @@
 import { createDbClient } from "@simulator-ikpa/db";
 import { createFileRoute } from "@tanstack/react-router";
 import { handleReminderSend } from "@/server/jobs/handler";
+import { alertJobFailure } from "@/server/ops-alert.server";
 
 export const Route = createFileRoute("/api/jobs/reminders/send")({
 	server: {
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/api/jobs/reminders/send")({
 					const err = e as Error & { statusCode?: number; code?: string };
 					const code = err.code ?? "UNKNOWN";
 					const status = err.statusCode ?? 500;
+					await alertJobFailure("reminders/send", status, code);
 					return new Response(
 						JSON.stringify({ code, message: err.message.slice(0, 200) }),
 						{ status, headers: { "content-type": "application/json" } },

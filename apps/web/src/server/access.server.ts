@@ -8,6 +8,7 @@ import {
 } from "@simulator-ikpa/contracts";
 import { createDbClient } from "@simulator-ikpa/db";
 import type { AuthSession } from "./auth-session";
+import { currentRequestId } from "./request-log.server";
 
 /**
  * Resolves access from a verified server session. `auth` never comes from a
@@ -34,7 +35,7 @@ export async function getAccessResolutionForSession(
 	// An Admin invitation is a pending access for the user's email. It is
 	// claimed on the first request after that email has been verified by OTP.
 	if (access.status === "unmapped") {
-		const claimed = await claimPendingAccess(db, { userId: auth.userId });
+		const claimed = await claimPendingAccess(db, { userId: auth.userId, requestId: currentRequestId() });
 		if (claimed) return resolveUserAccess(db, input);
 	}
 
