@@ -490,6 +490,12 @@ export async function seed() {
 			});
 	}
 
+	// Server VPS (F13-09): data acuan saja, tanpa transaksi contoh bagian 12-19.
+	if (process.env.SEED_REFERENCE_ONLY === "1") {
+		console.log("✅ Reference seed completed (sample data skipped).");
+		return;
+	}
+
 	// 12. Output Target Plans (RO 001, RO 002, RO 003)
 	console.log("  -> Seeding Output Target Plans...");
 	const ro1Targets = Array.from({ length: 12 }, (_, i) => ({
