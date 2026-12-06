@@ -4,7 +4,7 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 
 ## Current Phase
 
-**Fase 13 — F13-00/F13-01/F13-02/F13-03/F13-04/F13-05/F13-06/F13-07/F13-08 selesai; MIG-00, MIG-01, MIG-02, MIG-04, dan MIG-06 selesai; MIG-03 dan MIG-05 selesai 2026-11-24; MIG-07 selesai 2026-11-25; F13-11 selesai 2026-12-06; F13-09 Needs Fix (staging VPS aktif, environment production terpisah menunggu keputusan pemilik).**
+**Fase 13 — F13-00/F13-01/F13-02/F13-03/F13-04/F13-05/F13-06/F13-07/F13-08 selesai; MIG-00, MIG-01, MIG-02, MIG-04, dan MIG-06 selesai; MIG-03 dan MIG-05 selesai 2026-11-24; MIG-07 selesai 2026-11-25; F13-09 dan F13-11 selesai 2026-12-06 (production VPS `simulator.ikpa.web.id`; staging = compose lokal); berikutnya F13-10.**
 
 - Kontrak aktif: `docs/revisi-v2/` dan `docs/revisi-v2/ACCEPTANCE-CRITERIA.md`.
 - Baseline hijau: typecheck lulus, workspace Vitest 46 test files/329 tests lulus setelah source export retired dan regression webhook, `npm run lint` exit 0 (78 warning legacy), production build lulus, dan E2E smoke desktop/mobile 2/2 lulus.
@@ -32,12 +32,13 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 ## Recent Sessions
 
 ### Session 329 - 2026-11-29 s.d. 2026-12-06
-**Status:** F13-09 Needs Fix (staging VPS berjalan; production terpisah belum) · F13-11 Completed
+**Status:** F13-09 Completed (setelah amandemen DoD pemilik) · F13-11 Completed
 - **Dikerjakan (pemilik menjalankan perintah di VPS, agent memandu):** Tencent Cloud Indonesia, Ubuntu 24.04; SSH hanya kunci, UFW 22/80/443, Docker 29.10.1 + Compose v5.8.1; A record `simulator.ikpa.web.id`; clone `staging`, `.env` dibuat di server (secret acak `openssl`, mode 600); build, migrate, seed, `docker compose up -d`.
 - **Diubah:** `packages/db/src/seed.ts` — `SEED_REFERENCE_ONLY=1` berhenti setelah bagian 11 (pemilik memilih tanpa transaksi contoh). `scripts/backup-db.sh` (cron host 02.00 WIB, `pg_dump -Fc`, 14 harian + 12 bulanan, gagal → email `ALERT_EMAIL`). `scripts/pull-backup.ps1` (Task Scheduler laptop pemilik, tujuan `E:\Project\BackupSimulatorIKPA`, di luar repo karena dump berisi data pribadi). `docs/deployment-vps.md` (runbook, update/rollback, backup/restore).
 - **Verifikasi di VPS:** sertifikat Let's Encrypt didapat; HTTPS 200 dengan `X-Request-Id`, HTTP 308, `/api/jobs/*` dari luar 404; seed acuan `users|rule_sets|output_target_plans` = 3|1|0; OTP Lupa kata sandi tiba dan Admin masuk; cookie `__Secure-better-auth.session_token` Secure + HttpOnly; scheduler mencatat JSON tiap 10/15 menit; LogConfig `json-file` 5 × 10m; DB dihentikan → job daily 500 → log `ops_alert` tanpa `ops_alert_failed` dan email alert tiba. Backup 136 KB; `pg_restore` ke `restore_test` = 3|1|1 sama dengan DB asli; SHA-256 salinan laptop = VPS; Task Scheduler `LastTaskResult` 0.
-- **Masalah ditemukan:** `SMTP_PASSWORD` awalnya bukan App Password → Gmail `534 5.7.9`; OTP tetap dijawab 200 oleh Better Auth tanpa log kegagalan (usulan terpisah). Cron backup sempat terpasang 3 kali; diganti dengan satu baris (`crontab -l` perlu dikonfirmasi pemilik). Commit `cb6a551` (tujuan `E:\Backup-IKPA`, dari sesi lain) tertimpa `b646b12` lalu dipulihkan `24e42ab`; tujuan akhir dipilih pemilik `3dadf04`.
-- **Belum:** DoD F13-09 meminta environment staging dan production terpisah — keputusan pemilik. F13-10: HSTS, rate limit, CSRF server function (`origin: APP_URL`), DDoS, UDP 443 untuk HTTP/3. Pemulihan `--clean` ke DB utama belum dilatih (hanya ke `restore_test`).
+- **Masalah ditemukan:** `SMTP_PASSWORD` awalnya bukan App Password → Gmail `534 5.7.9`; OTP tetap dijawab 200 oleh Better Auth tanpa log kegagalan (usulan terpisah). Cron backup sempat terpasang 3 kali; diganti dengan satu baris (dikonfirmasi pemilik). Commit `cb6a551` (tujuan `E:\Backup-IKPA`, dari sesi lain) tertimpa `b646b12` lalu dipulihkan `24e42ab`; tujuan akhir dipilih pemilik `3dadf04`.
+- **Keputusan pemilik:** satu lingkungan di VPS (production); staging = `docker compose` lokal; UAT F13-13 di VPS sebelum satker diundang lalu data uji dibersihkan. DoD F13-09 diamandemen di TASK-LIST.
+- **Belum:** F13-10: HSTS, rate limit, CSRF server function (`origin: APP_URL`), DDoS, UDP 443 untuk HTTP/3. Pemulihan `--clean` ke DB utama belum dilatih (hanya ke `restore_test`).
 
 ### Session 328 - 2026-11-25
 **Status:** Needs Fix — F13-11: log terstruktur, request ID, dan alert SMTP terimplementasi dan teruji lokal; verifikasi VPS menunggu F13-09

@@ -1011,10 +1011,11 @@ Route lama jangan dihapus. IA domain-centric diarsip di docs/future_plan.md.
   **Files:** `apps/web/src/server/import.ts` (dan storage berkas bila dipilih) · **Depends:** keputusan pemilik mengaktifkan kembali menu Import; klasifikasi perilaku pada UIFIX-00
   **DoD:** Seluruh baris valid (hingga 10.000) ter-commit atau user diberi tahu dengan jelas; regression test untuk berkas > 100 baris; tenant isolation F13-02 tetap lulus.
 
-- [ ] **F13-09 â€” Konfigurasi deployment VPS Indonesia (semula deployment Vercel; diubah ADR-008).** [Role: DevOps Agent]
+- [x] **F13-09 â€” Konfigurasi deployment VPS Indonesia (semula deployment Vercel; diubah ADR-008).** [Role: DevOps Agent]
   **Files:** `docs/deployment-vps.md` (baru), `docker-compose.yml`, konfigurasi reverse proxy; `docs/deployment-vercel.md` historis · **Depends:** MIG-07  
   **DoD:** Environment staging dan production terpisah pada VPS di Indonesia; database dibuat dengan encoding UTF8 (temuan MIG-01: WIN1252 menolak karakter pada `breakdown_json`); domain dan TLS aktif; migration dan seed dijalankan lewat prosedur tertulis; cron job harian terpasang; backup `pg_dump` terjadwal dengan uji restore dan lokasi backup di Indonesia; rollback terdokumentasi; secret hanya ada di environment server.
-  **Evidence 2026-12-06 (Needs Fix, belum dicentang):** staging aktif di `https://simulator.ikpa.web.id` (Tencent Cloud Indonesia) dengan TLS, DB UTF8, migrate + seed acuan, cron compose, backup harian + uji restore, salinan di laptop pemilik, rollback dan secret sesuai `docs/deployment-vps.md`. Belum: environment production terpisah. Rincian: DEVLOG Session 329.
+  **Amandemen DoD (keputusan pemilik 2026-12-06):** satu lingkungan di VPS — `https://simulator.ikpa.web.id` adalah production; staging adalah `docker compose` lokal pemilik dengan stack yang sama (MIG-02). Pengganti pemisahan lingkungan: Quality Gate CI, uji lokal, dan backup sebelum setiap update (`docs/deployment-vps.md` §5). UAT F13-13 dijalankan di VPS sebelum satker diundang, lalu akun dan data uji dibersihkan. Lingkungan staging kedua di VPS dapat ditambahkan kemudian bila update sering bermasalah.
+  **Evidence 2026-12-06 (Completed):** production aktif di `https://simulator.ikpa.web.id` (Tencent Cloud Indonesia) dengan TLS, DB UTF8, migrate + seed acuan, cron compose, backup harian (crontab 1 baris) + uji restore, salinan di laptop pemilik, rollback dan secret sesuai `docs/deployment-vps.md`. Rincian: DEVLOG Session 329.
 
 - [ ] **F13-10 â€” Konfigurasi security baseline VPS dan reverse proxy (semula Cloudflare; diubah ADR-008).** [Role: DevOps Agent]
   **File:** `docs/security-baseline-vps.md` (baru); `docs/cloudflare-security-baseline.md` historis · **Depends:** F13-09  
@@ -1031,7 +1032,7 @@ Route lama jangan dihapus. IA domain-centric diarsip di docs/future_plan.md.
   **DoD:** Seed/admin recovery, failed migration/job/email/import, rule rollback, secret rotation, dan escalation owner tersedia. Selesai 2026-09-09; runbook sengaja menyatakan preview/staging sebagai prasyarat dan tidak mengasumsikan credential vendor.
 
 - [ ] **F13-13 â€” Laksanakan UAT berbasis acceptance criteria.** [Role: Product & IKPA Analyst]
-  **File:** `docs/uat-report.md` · **Depends tambahan (ADR-008):** MIG-07, F13-09, dan seluruh UIFIX yang disetujui; UAT dijalankan pada staging VPS  
+  **File:** `docs/uat-report.md` · **Depends tambahan (ADR-008):** MIG-07, F13-09, dan seluruh UIFIX yang disetujui; UAT dijalankan di VPS (`simulator.ikpa.web.id`) sebelum satker diundang, lalu akun dan data uji dibersihkan (amandemen F13-09 2026-12-06)  
   **Depends:** F13-00â€“F13-12
   **DoD:** Seluruh `V2-AC-01..24` pada `docs/revisi-v2/ACCEPTANCE-CRITERIA.md` memiliki bukti pass/fail, environment, owner defect, severity, dan keputusan rilis; acceptance criteria v1 yang historis tidak digunakan sebagai kontrak aktif.
 
