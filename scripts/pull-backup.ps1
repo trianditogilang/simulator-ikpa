@@ -4,7 +4,7 @@
 # harian + 12 bulanan, sama dengan VPS (scripts/backup-db.sh).
 # Drive E dipilih pemilik (C hampir penuh). Folder sengaja di luar repo: dump
 # berisi data pribadi dan tidak boleh ikut git atau build context Docker.
-param([string]$dest = 'E:\Backup-IKPA')
+param([string]$dest = 'E:\Project\BackupSimulatorIKPA')
 New-Item -ItemType Directory -Force "$dest\daily", "$dest\monthly" | Out-Null
 Start-Transcript -Append "$dest\pull.log" | Out-Null
 
