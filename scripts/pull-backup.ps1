@@ -2,7 +2,8 @@
 # Dijalankan Task Scheduler (harian + saat logon) dan butuh ssh-agent Windows
 # yang sudah memuat kunci SSH (docs/deployment-vps.md). Menyimpan 14 backup
 # harian + 12 bulanan, sama dengan VPS (scripts/backup-db.sh).
-$dest = Join-Path $env:USERPROFILE 'Backup-IKPA'
+# Drive E dipilih pemilik (C hampir penuh).
+$dest = 'E:\Backup-IKPA'
 New-Item -ItemType Directory -Force "$dest\daily", "$dest\monthly" | Out-Null
 Start-Transcript -Append "$dest\pull.log" | Out-Null
 
