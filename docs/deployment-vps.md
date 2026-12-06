@@ -141,7 +141,19 @@ docker compose exec -T db pg_restore -U ikpa --clean --if-exists --no-owner -d s
 docker compose start app scheduler
 ```
 
-## 7. Belum tercakup
+## 7. Mesin pencari (SEO-01)
+
+Judul, deskripsi, Open Graph (`apps/web/src/routes/__root.tsx`), canonical `/`,
+`/robots.txt` (area login Operator/Admin dan `/api/` diblokir), dan `/sitemap.xml`
+ikut aplikasi. Pendaftaran Google Search Console:
+
+1. Property **Domain** `ikpa.web.id` → salin record TXT `google-site-verification=…`
+   → panel DNS: Type `TXT`, Name `@` → Verify (biarkan record tetap ada).
+2. Sitemaps → `https://simulator.ikpa.web.id/sitemap.xml`.
+3. URL Inspection `https://simulator.ikpa.web.id/` → Request indexing.
+4. Opsional: Bing Webmaster Tools → impor dari Google Search Console.
+
+## 8. Belum tercakup
 
 - Lingkungan (keputusan pemilik 2026-12-06): VPS ini adalah production;
   staging adalah `docker compose` di laptop pemilik dengan stack yang sama.

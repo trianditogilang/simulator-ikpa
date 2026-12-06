@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /operator
+Disallow: /admin-kppn
+Disallow: /api/
+Disallow: /select-organization
+Disallow: /access-pending
+
+Sitemap: https://simulator.ikpa.web.id/sitemap.xml

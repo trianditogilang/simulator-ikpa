@@ -31,6 +31,13 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 
 ## Recent Sessions
 
+### Session 330 - 2026-12-06
+**Status:** In Progress — SEO-01: metadata pencarian siap; deploy VPS dan Google Search Console menunggu pemilik
+- **Permintaan:** pemilik ingin pencarian "simulator ikpa" menampilkan `https://simulator.ikpa.web.id` di atas. Tidak ada spesifikasi SEO di `docs/revisi-v2`; teks UI tidak diubah (jalur UIFIX).
+- **Diubah:** `apps/web/src/routes/__root.tsx` — judul "Simulator IKPA — Simulasi Penilaian IKPA Satker", meta description, Open Graph (`og:type/locale/url/title/description`). `apps/web/src/routes/index.tsx` — canonical `https://simulator.ikpa.web.id/`. `apps/web/public/robots.txt` (blokir `/operator`, `/admin-kppn`, `/api/`, `/select-organization`, `/access-pending`; `/sign-in` tetap boleh) dan `apps/web/public/sitemap.xml` (hanya `/`). Panduan TanStack Intent `router-core/ssr` dimuat sesuai `AGENTS.md`.
+- **Verifikasi lokal:** `npm run check` exit 0 (lint 0 error/74 warning), `check:generated-routes` exit 0, `npm run build` exit 0; `.output/public` memuat `robots.txt` dan `sitemap.xml`, bundle SSR memuat judul dan canonical. Belum dirender di browser lokal (Docker lokal mati; SSR `/` butuh database) — dibuktikan dengan `curl` setelah deploy VPS.
+- **Belum:** favicon (butuh aset logo pemilik), verifikasi Google Search Console, status terindeks. Peringkat teratas tidak dapat dijamin; biasanya beberapa hari–minggu setelah terindeks.
+
 ### Session 329 - 2026-11-29 s.d. 2026-12-06
 **Status:** F13-09 Completed (setelah amandemen DoD pemilik) · F13-11 Completed
 - **Dikerjakan (pemilik menjalankan perintah di VPS, agent memandu):** Tencent Cloud Indonesia, Ubuntu 24.04; SSH hanya kunci, UFW 22/80/443, Docker 29.10.1 + Compose v5.8.1; A record `simulator.ikpa.web.id`; clone `staging`, `.env` dibuat di server (secret acak `openssl`, mode 600); build, migrate, seed, `docker compose up -d`.
