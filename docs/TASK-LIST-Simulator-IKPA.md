@@ -1014,15 +1014,17 @@ Route lama jangan dihapus. IA domain-centric diarsip di docs/future_plan.md.
 - [ ] **F13-09 â€” Konfigurasi deployment VPS Indonesia (semula deployment Vercel; diubah ADR-008).** [Role: DevOps Agent]
   **Files:** `docs/deployment-vps.md` (baru), `docker-compose.yml`, konfigurasi reverse proxy; `docs/deployment-vercel.md` historis · **Depends:** MIG-07  
   **DoD:** Environment staging dan production terpisah pada VPS di Indonesia; database dibuat dengan encoding UTF8 (temuan MIG-01: WIN1252 menolak karakter pada `breakdown_json`); domain dan TLS aktif; migration dan seed dijalankan lewat prosedur tertulis; cron job harian terpasang; backup `pg_dump` terjadwal dengan uji restore dan lokasi backup di Indonesia; rollback terdokumentasi; secret hanya ada di environment server.
+  **Evidence 2026-12-06 (Needs Fix, belum dicentang):** staging aktif di `https://simulator.ikpa.web.id` (Tencent Cloud Indonesia) dengan TLS, DB UTF8, migrate + seed acuan, cron compose, backup harian + uji restore, salinan di laptop pemilik, rollback dan secret sesuai `docs/deployment-vps.md`. Belum: environment production terpisah. Rincian: DEVLOG Session 329.
 
 - [ ] **F13-10 â€” Konfigurasi security baseline VPS dan reverse proxy (semula Cloudflare; diubah ADR-008).** [Role: DevOps Agent]
   **File:** `docs/security-baseline-vps.md` (baru); `docs/cloudflare-security-baseline.md` historis · **Depends:** F13-09  
   **DoD:** TLS dan HSTS aktif; firewall host hanya membuka port yang diperlukan; SSH hanya dengan kunci; rate limit di reverse proxy untuk login, daftar, reset kata sandi, upload, export, dan endpoint job (menutup residual medium F13-06); endpoint job tidak dapat dipanggil dari internet publik tanpa secret; response data sensitif tidak di-cache; keputusan mitigasi DDoS tercatat; seluruh aturan terdokumentasi dan diterapkan pada staging.
 
-- [ ] **F13-11 â€” Tambahkan observability dan alert.** [Role: DevOps Agent]
+- [x] **F13-11 â€” Tambahkan observability dan alert.** [Role: DevOps Agent]
   **Scope:** Structured logs, request ID, redaction, calculation latency, job/delivery/import failures, publish errors  
   **DoD:** Alert harian/job gagal, delivery threshold, stuck import, dan publish failure dapat diuji. Sesuai ADR-008, log ditulis terstruktur ke stdout dengan rotasi di host VPS dan alert dikirim lewat SMTP; layanan observability di luar Indonesia tidak dipakai.
   **Evidence 2026-11-25 (Needs Fix, belum dicentang):** request middleware global menulis log JSON per request dengan request ID yang sama di header respons dan `audit_logs.request_id`; alert `ALERT_EMAIL` untuk keempat kondisi DoD; rotasi `json-file` 5 × 10 MB. Drill lokal: delivery gagal dan import macet masing-masing mengirim alert ke Mailpit; secret salah tidak. Belum: verifikasi di VPS (F13-09) dan penerima `ALERT_EMAIL` dari pemilik. Rincian: DEVLOG Session 328.
+  **Evidence 2026-12-06 (Completed):** di VPS log JSON + request ID dan rotasi 5 × 10m aktif; drill DB mati mengirim alert job gagal ke `ALERT_EMAIL` pemilik. Rincian: DEVLOG Session 329.
 
 - [x] **F13-12 â€” Buat runbook operasional.** [Role: Technical Writer]
   **Files:** `docs/runbook-operations.md`, `docs/runbook-incidents.md`  

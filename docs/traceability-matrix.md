@@ -309,8 +309,8 @@ Tabel v1 di bawah dipertahankan sebagai histori. Acceptance criteria aktif dan b
 | Kinerja kalkulasi <500 ms | F13-07 | Verified; Neon test median 343,6 ms; production-load belum diverifikasi |
 | WCAG AA dan keyboard dasar | F5-02 | Planned |
 | Tenant isolation | F8-04, F13-02, F13-06 | Planned |
-| Observability dan alert | F13-11 | Planned |
-| Residensi data di Indonesia (ADR-008) | MIG-00–MIG-07, F13-09, F13-10 | MIG-00–MIG-07 selesai (MIG-07 2026-11-25: F13-02..F13-08 hijau ulang pada stack baru, termasuk Quality Gate GitHub); F13-09/F13-10 menunggu domain dan lokasi backup |
+| Observability dan alert | F13-11 | Completed (2026-12-06, terverifikasi di VPS) |
+| Residensi data di Indonesia (ADR-008) | MIG-00–MIG-07, F13-09, F13-10 | MIG-00–MIG-07 selesai (MIG-07 2026-11-25: F13-02..F13-08 hijau ulang pada stack baru, termasuk Quality Gate GitHub); F13-09 Needs Fix 2026-12-06 (staging VPS Tencent Indonesia aktif, backup di VPS dan laptop pemilik; production terpisah belum); F13-10 menunggu |
 
 ## 9. Coverage Summary
 
