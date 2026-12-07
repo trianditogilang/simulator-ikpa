@@ -101,6 +101,7 @@ git log --oneline -1                 # catat commit yang sedang jalan (titik rol
 sh scripts/backup-db.sh              # backup sebelum update
 git pull
 docker compose build app && docker compose run --rm --build migrate && docker compose up -d
+docker compose up -d --force-recreate proxy   # wajib bila Caddyfile berubah (F13-10)
 ```
 
 Rollback aplikasi: `git checkout <commit-sebelumnya>`, lalu `docker compose build app && docker compose up -d`.

@@ -18,7 +18,7 @@ production `https://simulator.ikpa.web.id` dan compose lokal (staging, amandemen
 | Data sensitif tidak di-cache | `Cache-Control: no-store` untuk `/_serverFn/*`, `/api/*`, `/operator*`, `/admin-kppn*` (Caddy, menimpa header aplikasi) | `curl -I` |
 | CSRF server function | `createCsrfMiddleware` TanStack Start dengan `origin: APP_URL` (Caddy meneruskan HTTP, jadi origin request bukan origin publik). Request tanpa `Sec-Fetch-Site`/`Origin`/`Referer` ditolak 403. Better Auth memeriksa origin sendiri | uji lokal Session 331 |
 | Batas body | 15 MB di Caddy (berkas 10 MB base64) | MIG-02 |
-| Mitigasi DDoS | Keputusan pemilik 2026-12-07: Anti-DDoS Basic bawaan Tencent Cloud (otomatis, tanpa biaya) + UFW + rate limit di atas. Tidak ada layanan berbayar | ADR-008 |
+| Mitigasi DDoS | Keputusan pemilik 2026-12-07: UFW + rate limit di atas, tanpa layanan anti-DDoS terkelola. VPS dibeli lewat panel penyedia (tanpa akses konsol Tencent) dan penyedia tidak dapat memastikan Anti-DDoS Basic. Firewall panel penyedia berisi aturan Allow/Drop All bergantian; penyaringan port efektif dipegang UFW | ADR-008 |
 
 ## Mengapa rate limit di aplikasi
 

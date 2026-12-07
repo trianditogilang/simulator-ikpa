@@ -4,7 +4,7 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 
 ## Current Phase
 
-**Fase 13 — F13-00/F13-01/F13-02/F13-03/F13-04/F13-05/F13-06/F13-07/F13-08 selesai; MIG-00, MIG-01, MIG-02, MIG-04, dan MIG-06 selesai; MIG-03 dan MIG-05 selesai 2026-11-24; MIG-07 selesai 2026-11-25; F13-09 dan F13-11 selesai 2026-12-06 (production VPS `simulator.ikpa.web.id`; staging = compose lokal); berikutnya F13-10.**
+**Fase 13 — F13-00/F13-01/F13-02/F13-03/F13-04/F13-05/F13-06/F13-07/F13-08 selesai; MIG-00, MIG-01, MIG-02, MIG-04, dan MIG-06 selesai; MIG-03 dan MIG-05 selesai 2026-11-24; MIG-07 selesai 2026-11-25; F13-09 dan F13-11 selesai 2026-12-06 (production VPS `simulator.ikpa.web.id`; staging = compose lokal); F13-10 selesai 2026-12-07; berikutnya DEMO-01.**
 
 - Kontrak aktif: `docs/revisi-v2/` dan `docs/revisi-v2/ACCEPTANCE-CRITERIA.md`.
 - Baseline hijau: typecheck lulus, workspace Vitest 46 test files/329 tests lulus setelah source export retired dan regression webhook, `npm run lint` exit 0 (78 warning legacy), production build lulus, dan E2E smoke desktop/mobile 2/2 lulus.
@@ -32,12 +32,14 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 ## Recent Sessions
 
 ### Session 331 - 2026-12-07
-**Status:** F13-10 In Progress — kode dan uji lokal selesai; bukti VPS menunggu deploy pemilik · DEMO-01 tidak lagi Blocked
+**Status:** F13-10 Completed (2026-12-07) · DEMO-01 tidak lagi Blocked
 - **Keputusan pemilik:** DDoS = Anti-DDoS Basic Tencent + UFW + rate limit (tanpa layanan berbayar); rate limit di aplikasi, bukan Caddy (DoD F13-10 diamandemen); urutan F13-10 → DEMO-01 → UAT F13-13. DEMO-01: sandbox per pengunjung, hanya Operator (TASK-LIST).
 - **Diubah:** `apps/web/src/start.ts` — `createCsrfMiddleware` (filter serverFn, `origin: APP_URL`) dan batas 300 server function/menit per IP (429 + log `rate_limited`); `server/rate-limit.server.ts` (+ test) dipakai juga di `uploadImportFn` dan `requestOperatorXlsxFn` (10/menit per satker); `Caddyfile` — HSTS dan `Cache-Control: no-store` untuk `/_serverFn/*`, `/api/*`, `/operator*`, `/admin-kppn*`; 14 helper integration mengirim `sec-fetch-site: same-origin`; `e2e/smoke.spec.ts` regex judul disesuaikan dengan judul SEO-01 (smoke gagal sejak `ac345c9`). Docs: `security-baseline-vps.md` baru, ADR-008, `deployment-vps.md` §8, TASK-LIST (F13-10, DEMO-01).
 - **Verifikasi lokal:** `npm run check` exit 0, `check:generated-routes` 0, build 0. Image compose lewat Caddy `:8080`: HSTS ada; `/operator` `no-store`; POST `/_serverFn` cross-site, origin asing, dan tanpa header → 403, `origin: APP_URL` dan same-origin lolos; 305 request → 7 × 429 + `Retry-After: 60` + log `rate_limited`. E2E Operator 10/10 + smoke 2/2 (setelah perbaikan regex) terhadap image; integration 102 + 2 skip.
 - **Catatan:** run E2E pertama memakai container app dengan Gmail SMTP (`.env.smtp.local`), sehingga satu email OTP fixture dikirim ke alamat fixture lewat Gmail; app lokal kini memakai Mailpit.
-- **Belum:** deploy dan pemeriksaan `curl` di VPS; konfirmasi Anti-DDoS Basic di konsol Tencent; HTTP/3 (opsional).
+- **Verifikasi VPS (2026-12-07):** setelah backup, `git pull`, build, dan `up -d`, HSTS/`no-store` baru muncul setelah `docker compose up -d --force-recreate proxy`. `curl`: `strict-transport-security: max-age=31536000`, `/operator` `cache-control: no-store`, POST `/_serverFn` origin asing 403, `/api/jobs/reminders/daily` 404. Pemilik: Operator menyimpan data dan Admin membuka halaman tanpa error.
+- **Keputusan DDoS direvisi:** VPS dibeli lewat panel penyedia ("tgrid", tanpa konsol Tencent) dan penyedia tidak dapat memastikan Anti-DDoS Basic, jadi keputusan tercatat = UFW + rate limit aplikasi, tanpa layanan terkelola. Firewall panel berisi aturan Allow/Drop All bergantian; dibiarkan, port dipegang UFW.
+- **Belum:** HTTP/3 (UDP 443, opsional).
 
 ### Session 330 - 2026-12-06
 **Status:** SEO-01 Completed (2026-12-07); terindeks Google masih menunggu

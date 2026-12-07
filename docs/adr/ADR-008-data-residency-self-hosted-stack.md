@@ -101,7 +101,7 @@ Selama sebuah task MIG belum selesai, implementasi dan bagian spesifikasi lama u
 |---|---|---|
 | Penyedia VPS (lokasi pusat data di Indonesia) dan domain — VPS sudah dipilih 2026-11-16 (Tencent Cloud region Indonesia, 2 vCPU, 4 GB, 60 GB); domain masih terbuka | Pemilik produk | F13-09 |
 | Penyedia SMTP berlokasi di Indonesia atau mail server sendiri, beserta DNS pengirim (SPF, DKIM, DMARC) — diputuskan 2026-11-18: Gmail SMTP, lihat Amandemen SMTP | Pemilik produk | MIG-03 dan MIG-05 dinyatakan selesai |
-| Mitigasi DDoS: cukup firewall + rate limit, atau layanan lokal — diputuskan 2026-12-07: Anti-DDoS Basic bawaan Tencent Cloud + UFW + rate limit aplikasi, tanpa layanan berbayar (`docs/security-baseline-vps.md`) | Pemilik produk / DevOps | F13-10 |
+| Mitigasi DDoS: cukup firewall + rate limit, atau layanan lokal — diputuskan 2026-12-07: UFW + rate limit aplikasi, tanpa layanan anti-DDoS terkelola (VPS dibeli lewat penyedia panel "tgrid"; penyedia tidak dapat memastikan Anti-DDoS Basic Tencent) (`docs/security-baseline-vps.md`) | Pemilik produk / DevOps | F13-10 |
 | Lokasi backup di luar VPS utama (harus tetap di Indonesia) | Pemilik produk / DevOps | F13-09 |
 | Konfirmasi aturan internal instansi tentang hosting dan domain | Pemilik produk | F13-14 |
 | Daftar perbaikan tampilan dan perilaku fitur | Pemilik produk | UIFIX-00 |
