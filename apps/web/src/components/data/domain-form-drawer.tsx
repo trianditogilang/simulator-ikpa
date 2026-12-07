@@ -10,6 +10,8 @@ export interface DomainFormDrawerProps extends ComponentProps<"div"> {
 	onSubmit: () => void;
 	isSubmitting?: boolean;
 	isSubmitDisabled?: boolean;
+	/** Shown inside the drawer: a page-level error sits behind the overlay. */
+	error?: string | null;
 }
 
 export function DomainFormDrawer({
@@ -21,6 +23,7 @@ export function DomainFormDrawer({
 	onSubmit,
 	isSubmitting,
 	isSubmitDisabled,
+	error,
 	className,
 	...props
 }: DomainFormDrawerProps) {
@@ -55,6 +58,15 @@ export function DomainFormDrawer({
 				</div>
 
 				<div className="py-3 sm:py-4 text-xs overflow-y-auto flex-1">{children}</div>
+
+				{error && (
+					<p
+						role="alert"
+						className="mb-3 shrink-0 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs font-semibold text-danger"
+					>
+						{error}
+					</p>
+				)}
 
 				<div className="flex shrink-0 items-center justify-end gap-2 border-t border-border/80 pt-3">
 					<button

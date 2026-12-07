@@ -1280,6 +1280,7 @@ function BudgetRevisionsPage() {
 				{/* Drawer 1: Form Atur Pagu Awal Tahun Anggaran (51, 52, 53, 57) */}
 				<DomainFormDrawer
 					isOpen={isInitialBudgetDrawerOpen}
+					error={errorMessage}
 					className="max-w-2xl"
 					title={`Atur Pagu Awal Tahun Anggaran ${initialData.year}`}
 					description="Tentukan pagu awal induk per jenis belanja (51, 52, 53, 57) yang berlaku selama satu tahun anggaran."
@@ -1411,6 +1412,7 @@ function BudgetRevisionsPage() {
 				{/* Drawer 2: Form Catat / Ubah Pengesahan Revisi DIPA (dengan Rincian Akun Wajib - Horizontal Layout) */}
 				<DomainFormDrawer
 					isOpen={isRevisionDrawerOpen}
+					error={errorMessage}
 					className="max-w-4xl lg:max-w-5xl"
 					title={
 						editingRevisionId
@@ -1844,6 +1846,7 @@ function BudgetRevisionsPage() {
 				{/* Drawer 3: Single Budget Edit Drawer */}
 				<DomainFormDrawer
 					isOpen={isSingleBudgetDrawerOpen}
+					error={errorMessage}
 					title={`Edit Alokasi ${ACCOUNT_NAMES[singleBudgetAccount]}`}
 					description="Perbarui alokasi pagu belanja aktif akun ini untuk Tahun Anggaran."
 					onClose={() => setIsSingleBudgetDrawerOpen(false)}
