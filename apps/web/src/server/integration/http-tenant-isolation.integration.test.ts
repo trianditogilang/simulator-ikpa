@@ -49,6 +49,8 @@ async function callServerFn(args: {
 	const payload = JSON.stringify(await toJSONAsync({ data: args.data }));
 	const headers = new Headers({
 		"x-tsr-serverFn": "true",
+		// F13-10 CSRF: non-browser callers must claim same-origin.
+		"sec-fetch-site": "same-origin",
 		accept: "application/json",
 	});
 	if (args.authToken) headers.set("cookie", args.authToken);

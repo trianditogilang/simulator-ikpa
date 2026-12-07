@@ -999,6 +999,8 @@ Route lama jangan dihapus. IA domain-centric diarsip di docs/future_plan.md.
 - [ ] **DEMO-01 — Mode demo untuk umum.** [Role: Product & IKPA Analyst]
   **Dasar:** keinginan pemilik 2026-11-23 agar aplikasi dapat dicoba umum tanpa mengklaim satker sungguhan.
   **Depends:** keputusan produk pemilik (bentuk demo, data contoh, batas waktu/akun) · **DoD:** ditetapkan setelah keputusan; data demo terpisah dari data satker asli dan tidak dapat mengubahnya.
+  **Keputusan pemilik 2026-12-07:** sandbox per pengunjung, hanya peran Operator (tidak ada demo Admin). Tombol "Coba Demo" di halaman depan membuat satker contoh milik pengunjung berisi data seed, tanpa email atau kata sandi; satker demo berada di lingkup KPPN demo terpisah sehingga isolasi F13-02 mencegahnya menyentuh data asli dan Admin KPPN Malang tidak melihatnya; data dihapus otomatis setelah 24 jam oleh scheduler yang ada; batas jumlah sandbox per IP dan batas total sandbox aktif; pengingat dan email tidak pernah dikirim untuk akun demo. Dikerjakan setelah F13-10 (CSRF + rate limit) dan sebelum UAT F13-13. **Depends:** F13-10; amandemen FSD v2 karena perubahan perilaku produk.
+  **DoD:** semua butir keputusan di atas terpenuhi dan diuji; regression isolasi F13-02 membuktikan sandbox tidak dapat membaca/mengubah data satker asli dan tidak terlihat oleh Admin; penghapusan 24 jam teruji; batas per IP dan total teruji; tidak ada email/pengingat untuk akun demo.
 
 - [ ] **UIFIX-00 — Inventarisasi dan klasifikasi perbaikan.** [Role: Product & IKPA Analyst]
   **File:** `docs/BACKLOG.md`
@@ -1020,6 +1022,7 @@ Route lama jangan dihapus. IA domain-centric diarsip di docs/future_plan.md.
 - [ ] **F13-10 â€” Konfigurasi security baseline VPS dan reverse proxy (semula Cloudflare; diubah ADR-008).** [Role: DevOps Agent]
   **File:** `docs/security-baseline-vps.md` (baru); `docs/cloudflare-security-baseline.md` historis · **Depends:** F13-09  
   **DoD:** TLS dan HSTS aktif; firewall host hanya membuka port yang diperlukan; SSH hanya dengan kunci; rate limit di reverse proxy untuk login, daftar, reset kata sandi, upload, export, dan endpoint job (menutup residual medium F13-06); endpoint job tidak dapat dipanggil dari internet publik tanpa secret; response data sensitif tidak di-cache; keputusan mitigasi DDoS tercatat; seluruh aturan terdokumentasi dan diterapkan pada staging.
+  **Amandemen DoD (keputusan pemilik 2026-12-07):** rate limit dipasang di aplikasi (Better Auth untuk login/daftar/reset/OTP; middleware global untuk server function; batas per satker untuk upload dan export), bukan di reverse proxy, karena image Caddy resmi tidak memiliki rate limit. Endpoint job tetap ditutup di Caddy (404). Mitigasi DDoS: Anti-DDoS Basic bawaan Tencent Cloud + UFW + rate limit. Diterapkan pada production VPS dan compose lokal (amandemen F13-09). Rincian: `docs/security-baseline-vps.md`.
 
 - [x] **F13-11 â€” Tambahkan observability dan alert.** [Role: DevOps Agent]
   **Scope:** Structured logs, request ID, redaction, calculation latency, job/delivery/import failures, publish errors  

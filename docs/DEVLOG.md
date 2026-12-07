@@ -31,12 +31,21 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 
 ## Recent Sessions
 
+### Session 331 - 2026-12-07
+**Status:** F13-10 In Progress — kode dan uji lokal selesai; bukti VPS menunggu deploy pemilik · DEMO-01 tidak lagi Blocked
+- **Keputusan pemilik:** DDoS = Anti-DDoS Basic Tencent + UFW + rate limit (tanpa layanan berbayar); rate limit di aplikasi, bukan Caddy (DoD F13-10 diamandemen); urutan F13-10 → DEMO-01 → UAT F13-13. DEMO-01: sandbox per pengunjung, hanya Operator (TASK-LIST).
+- **Diubah:** `apps/web/src/start.ts` — `createCsrfMiddleware` (filter serverFn, `origin: APP_URL`) dan batas 300 server function/menit per IP (429 + log `rate_limited`); `server/rate-limit.server.ts` (+ test) dipakai juga di `uploadImportFn` dan `requestOperatorXlsxFn` (10/menit per satker); `Caddyfile` — HSTS dan `Cache-Control: no-store` untuk `/_serverFn/*`, `/api/*`, `/operator*`, `/admin-kppn*`; 14 helper integration mengirim `sec-fetch-site: same-origin`; `e2e/smoke.spec.ts` regex judul disesuaikan dengan judul SEO-01 (smoke gagal sejak `ac345c9`). Docs: `security-baseline-vps.md` baru, ADR-008, `deployment-vps.md` §8, TASK-LIST (F13-10, DEMO-01).
+- **Verifikasi lokal:** `npm run check` exit 0, `check:generated-routes` 0, build 0. Image compose lewat Caddy `:8080`: HSTS ada; `/operator` `no-store`; POST `/_serverFn` cross-site, origin asing, dan tanpa header → 403, `origin: APP_URL` dan same-origin lolos; 305 request → 7 × 429 + `Retry-After: 60` + log `rate_limited`. E2E Operator 10/10 + smoke 2/2 (setelah perbaikan regex) terhadap image; integration 102 + 2 skip.
+- **Catatan:** run E2E pertama memakai container app dengan Gmail SMTP (`.env.smtp.local`), sehingga satu email OTP fixture dikirim ke alamat fixture lewat Gmail; app lokal kini memakai Mailpit.
+- **Belum:** deploy dan pemeriksaan `curl` di VPS; konfirmasi Anti-DDoS Basic di konsol Tencent; HTTP/3 (opsional).
+
 ### Session 330 - 2026-12-06
-**Status:** In Progress — SEO-01: metadata pencarian siap; deploy VPS dan Google Search Console menunggu pemilik
+**Status:** SEO-01 Completed (2026-12-07); terindeks Google masih menunggu
 - **Permintaan:** pemilik ingin pencarian "simulator ikpa" menampilkan `https://simulator.ikpa.web.id` di atas. Tidak ada spesifikasi SEO di `docs/revisi-v2`; teks UI tidak diubah (jalur UIFIX).
 - **Diubah:** `apps/web/src/routes/__root.tsx` — judul "Simulator IKPA — Simulasi Penilaian IKPA Satker", meta description, Open Graph (`og:type/locale/url/title/description`). `apps/web/src/routes/index.tsx` — canonical `https://simulator.ikpa.web.id/`. `apps/web/public/robots.txt` (blokir `/operator`, `/admin-kppn`, `/api/`, `/select-organization`, `/access-pending`; `/sign-in` tetap boleh) dan `apps/web/public/sitemap.xml` (hanya `/`). Panduan TanStack Intent `router-core/ssr` dimuat sesuai `AGENTS.md`.
 - **Verifikasi lokal:** `npm run check` exit 0 (lint 0 error/74 warning), `check:generated-routes` exit 0, `npm run build` exit 0; `.output/public` memuat `robots.txt` dan `sitemap.xml`, bundle SSR memuat judul dan canonical. Belum dirender di browser lokal (Docker lokal mati; SSR `/` butuh database) — dibuktikan dengan `curl` setelah deploy VPS.
-- **Belum:** favicon (butuh aset logo pemilik), verifikasi Google Search Console, status terindeks. Peringkat teratas tidak dapat dijamin; biasanya beberapa hari–minggu setelah terindeks.
+- **Verifikasi VPS (2026-12-07):** setelah deploy, `curl` dari luar menunjukkan `<title>`, meta description, `og:*`, dan canonical di HTML `/`; `/sitemap.xml` 200 `application/xml`; `/robots.txt` sesuai. Google Search Console: property Domain `ikpa.web.id` terverifikasi lewat TXT DNS, sitemap terbaca (muncul sebagai sumber penemuan), URL Inspection "Indexing requested", status "Discovered - currently not indexed".
+- **Belum:** favicon (butuh aset logo pemilik), status terindeks Google. Peringkat teratas tidak dapat dijamin; biasanya beberapa hari–minggu setelah terindeks.
 
 ### Session 329 - 2026-11-29 s.d. 2026-12-06
 **Status:** F13-09 Completed (setelah amandemen DoD pemilik) · F13-11 Completed

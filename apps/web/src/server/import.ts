@@ -7,6 +7,7 @@ import { fiscalYears, importJobs, ruleSets } from "@simulator-ikpa/db/schema";
 import { getAccessResolutionForSession } from "./access.server";
 import { getServerAuthSession } from "./auth-session.server";
 import { parseImportFile, type ImportDomain } from "./import/parser";
+import { assertRateLimit } from "./rate-limit.server";
 import { failIfProduction } from "./runtime-guards";
 
 // MIG-06 (ADR-008): the upload is parsed in memory and never written to disk or
@@ -67,6 +68,7 @@ export const uploadImportFn = createServerFn({ method: "POST" })
 		const targetOrgId = data.orgId || (access.status === "operator_single_scope" || access.status === "operator_multiple_scopes" ? access.activeOrganizationId : null);
 		if (!targetOrgId) throw new Error("Satuan Kerja aktif tidak ditemukan.");
 		assertOperatorOrgScope(access, targetOrgId);
+		assertRateLimit(`upload:${targetOrgId}`, 10, 60_000);
 		const domain = normalizeDomain(data.domain);
 		// size/MIME checks also inside parser, but early guard for base64 length ~10MB -> ~13MB base64
 		if (data.contentBase64.length > 14 * 1024 * 1024) throw new Error("File melebihi 10 MB (base64 oversize)");

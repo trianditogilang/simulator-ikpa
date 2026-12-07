@@ -78,6 +78,8 @@ async function call(
 	const payload = JSON.stringify(await toJSONAsync({ data }));
 	const headers = new Headers({
 		"x-tsr-serverFn": "true",
+		// F13-10 CSRF: non-browser callers must claim same-origin.
+		"sec-fetch-site": "same-origin",
 		accept: "application/json",
 		cookie,
 	});

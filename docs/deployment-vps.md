@@ -159,6 +159,6 @@ ikut aplikasi. Pendaftaran Google Search Console:
   staging adalah `docker compose` di laptop pemilik dengan stack yang sama.
   UAT F13-13 dijalankan di sini sebelum satker diundang, lalu akun dan data uji
   dibersihkan.
-- F13-10: HSTS, rate limit Caddy, CSRF server function (`origin: APP_URL`),
-  mitigasi DDoS Tencent, dan HTTP/3 (Caddy mengiklankan `h3`, UDP 443 belum dibuka;
-  browser kembali ke HTTPS biasa).
+- Security baseline F13-10 (HSTS, `no-store`, CSRF, rate limit, DDoS) ada di
+  `docs/security-baseline-vps.md`, termasuk pemeriksaan `curl` setelah update.
+  HTTP/3 opsional: UDP 443 belum dibuka, browser memakai HTTPS biasa.
