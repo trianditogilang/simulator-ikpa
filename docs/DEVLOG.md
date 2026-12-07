@@ -4,7 +4,7 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 
 ## Current Phase
 
-**Fase 13 — F13-00/F13-01/F13-02/F13-03/F13-04/F13-05/F13-06/F13-07/F13-08 selesai; MIG-00, MIG-01, MIG-02, MIG-04, dan MIG-06 selesai; MIG-03 dan MIG-05 selesai 2026-11-24; MIG-07 selesai 2026-11-25; F13-09 dan F13-11 selesai 2026-12-06 (production VPS `simulator.ikpa.web.id`; staging = compose lokal); F13-10 dan DEMO-01 selesai 2026-12-07 (DEMO-01 belum di-deploy ke VPS); berikutnya UAT F13-13.**
+**Fase 13 — F13-00/F13-01/F13-02/F13-03/F13-04/F13-05/F13-06/F13-07/F13-08 selesai; MIG-00, MIG-01, MIG-02, MIG-04, dan MIG-06 selesai; MIG-03 dan MIG-05 selesai 2026-11-24; MIG-07 selesai 2026-11-25; F13-09 dan F13-11 selesai 2026-12-06 (production VPS `simulator.ikpa.web.id`; staging = compose lokal); F13-10 dan DEMO-01 selesai 2026-12-07 (keduanya di VPS); berikutnya UAT F13-13.**
 
 - Kontrak aktif: `docs/revisi-v2/` dan `docs/revisi-v2/ACCEPTANCE-CRITERIA.md`.
 - Baseline hijau: typecheck lulus, workspace Vitest 46 test files/329 tests lulus setelah source export retired dan regression webhook, `npm run lint` exit 0 (78 warning legacy), production build lulus, dan E2E smoke desktop/mobile 2/2 lulus.
@@ -31,14 +31,21 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 
 ## Recent Sessions
 
+### Session 333 - 2026-12-07
+**Status:** F13-13 In Progress — putaran 1 UAT di VPS `NO-GO`; perbaikan High lokal, belum deploy
+- **UAT VPS** (`fb815a9`, browser bawaan; Operator = sandbox Coba Demo, Admin = akun pemilik): hasil per AC dan 14 temuan di `docs/uat-report.md`. Lulus VPS: AC-01/02/04/06/09/11–16/24. Gagal: AC-08 (pagu negatif), AC-17 (tidak ada UI rule set), AC-19, AC-22 (skor default 95,00). Limit demo 3/IP/24 jam terbukti 429 di VPS. Tidak ada data satker asli diubah.
+- **Diperbaiki lokal:** UAT-01 Reminder Center 500 bila belum ada delivery (`reminders.ts`); UAT-02 tanggal reminder tetap `2026-09-08` → `todayWibIso()`; UAT-03 tenggat lewat tampil "Hari Ini!" (`dashboard.ts`); UAT-05 skor/rata-rata/faktor risiko Admin tanpa nilai default (`admin-monitoring.ts`, dashboard, daftar satker); UAT-07 Riwayat Versi dari database (mock `policy-history` dihapus); UAT-06 sebagian: halaman Rule Set read-only dari database.
+- **Verifikasi lokal:** typecheck 0 error; web unit 25 file/149 test; build 0; integration (DB uji terpisah, dihapus) 109 + 2 skip, diulang setelah perbaikan Admin dengan hasil sama. Halaman Admin yang berubah belum dilihat di browser; diverifikasi pada putaran ulang di VPS.
+- **Menunggu pemilik:** UAT-04 (pagu ≥ 0?), cakupan UI draft/publish/retire rule set (UAT-06), UAT-08 kalender hari kerja; deploy lalu putaran ulang + AC-03.
+
 ### Session 332 - 2026-12-07
-**Status:** DEMO-01 Completed (lokal; deploy VPS menunggu pemilik)
+**Status:** DEMO-01 Completed (di VPS 2026-12-07)
 - **Rancangan disetujui pemilik:** `docs/superpowers/specs/2026-12-07-demo-sandbox-design.md`; amandemen FSD v2 butir 9 (addendum ADR-008).
 - **Diubah:** plugin Better Auth `demo-sandbox` (`POST /api/auth/demo/start`, rate limit `/demo/start` 3/24 jam per IP) di `server/auth.server.ts`; `server/demo.server.ts` (satker `DEMO-xxxxxxxx` di lingkup `DEMO`, FY 2026, akses Operator, data contoh; batas 100 aktif; hapus > 24 jam); route `/api/jobs/demo/cleanup` + cron compose tiap jam menit 5; `sendMail` membuang penerima `@demo.invalid`; tombol "Coba Demo" di hero `/` dan banner Mode Demo di layout Operator (glob freeze; dasar: FSD butir 9). Seed bagian 11–19 diekstrak ke `packages/db/src/sample-data.ts` dan dipakai `seed.ts` serta sandbox.
 - **Perbaikan ikutan:** `registerSatkerForUser` tidak lagi jatuh ke "lingkup KPPN mana saja" (dapat mengambil lalu mengganti nama lingkup `DEMO` menjadi KPPN-032); `findSatkerTakenMessage` mengabaikan satker demo agar nama demo tidak memblokir Daftar satker asli.
 - **Verifikasi lokal:** typecheck workspace 0 error; `npm test` web 24 file/146 test (termasuk `mailer.server.test.ts`); biome lint file berubah 0 error; build 0; `generate-routes` diperbarui. Integration `run-f13-02-integration.mjs` pada DB uji terpisah `simulator_ikpa_demo_test` (dihapus setelahnya): 108 lulus + 2 skip, termasuk 6 test DEMO-01 (lingkup DEMO + data contoh + banner; baca/tulis satker asli ditolak; tidak ada di daftar satker/akses Admin; 429 sandbox ke-4 per IP; 503 saat 100 aktif; job 401 tanpa secret, hapus sandbox > 24 jam beserta FY dan sesinya, sandbox baru tetap). Browser dev server: klik "Coba Demo" → Dashboard Operator `DEMO-…` dengan banner, bulan September "Data Lengkap" 94,98; console tanpa error.
 - **Temuan:** Better Auth menolak POST tanpa body JSON (415); tombol mengirim `{}`. Dashboard terbuka di bulan berjalan (Desember) sehingga data contoh Jan–Sep tampil "Data Belum Lengkap", sama dengan satker seed.
-- **Belum:** deploy VPS + `--force-recreate scheduler` (crontab berubah).
+- **VPS:** pemilik men-deploy `fb815a9` mengikuti `docs/deployment-vps.md` §5 (backup, pull, build, migrate, up, `--force-recreate scheduler`) lalu cek crontab `demo/cleanup`, job internal, 404 dari luar, "Coba Demo", dan daftar Admin; dilaporkan tanpa error (output tidak dilampirkan).
 
 ### Session 331 - 2026-12-07
 **Status:** F13-10 Completed (2026-12-07) · DEMO-01 tidak lagi Blocked

@@ -2,9 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
 	getActiveReminderEvents,
 	getMockActiveReminderEvents,
+	todayWibIso,
 } from "../../server/reminders/active-events.queries";
 
 describe("Operator Reminder Center Logic & Context Guard", () => {
+	it("counts deadlines from today's WIB date, not a fixed date (UAT F13-13)", () => {
+		expect(todayWibIso(new Date("2026-12-06T17:30:00Z"))).toBe("2026-12-07");
+		expect(todayWibIso(new Date("2026-12-06T16:30:00Z"))).toBe("2026-12-06");
+	});
+
 	it("should provide mock active events separated cleanly between Belanja Kontraktual and Penyelesaian Tagihan", async () => {
 		const events = await getActiveReminderEvents(null, "org-mock-001");
 

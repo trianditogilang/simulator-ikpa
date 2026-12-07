@@ -12,7 +12,7 @@ import type {
 } from "@/mocks/operator-dashboard";
 import { getAccessResolutionForSession } from "./access.server";
 import { getServerAuthSession } from "./auth-session.server";
-import { getActiveReminderEvents } from "./reminders/active-events.queries";
+import { getActiveReminderEvents, todayWibIso } from "./reminders/active-events.queries";
 import { calculateAndPersistSnapshot } from "./simulation/calculate";
 
 function getDatabase() {
@@ -424,12 +424,16 @@ export const getOperatorDashboardFn = createServerFn({ method: "GET" })
 
 		try {
 			const typedEvents: any[] = activeEventsRaw ?? [];
+			const today = todayWibIso();
+			// Fixed-date events (TW I contracts) carry daysRemaining 0 after their
+			// deadline has passed; a past deadline is not "Hari Ini!".
 			const upcomingEvents = typedEvents
 				.filter(
 					(e: any) =>
 						e.status !== "completed" &&
 						e.daysRemaining !== undefined &&
-						e.daysRemaining >= 0,
+						e.daysRemaining >= 0 &&
+						e.deadlineDate >= today,
 				)
 				.sort((a: any, b: any) => (a.daysRemaining ?? 0) - (b.daysRemaining ?? 0));
 

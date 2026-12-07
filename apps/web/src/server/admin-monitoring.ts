@@ -36,6 +36,27 @@ const INDICATOR_ORDER = [
 	"spm_dispensasi",
 ] as const;
 
+const INDICATOR_LABELS: Record<string, string> = {
+	dipa_revision: "Revisi DIPA",
+	rpd_deviation: "Deviasi Hal III",
+	budget_absorption: "Penyerapan Anggaran",
+	contractual: "Belanja Kontraktual",
+	invoice_timeliness: "Penyelesaian Tagihan",
+	up_tup: "UP/TUP & KKP",
+	output_achievement: "Capaian Output",
+};
+
+/** Lowest weighted indicator; Dispensasi SPM is a deduction, so 0 is not a risk. */
+export function weakestIndicatorLabel(indicators: Record<string, number>): string | null {
+	let weakest: { key: string; score: number } | null = null;
+	for (const key of Object.keys(INDICATOR_LABELS)) {
+		const score = indicators[key];
+		if (score === undefined || !Number.isFinite(score)) continue;
+		if (!weakest || score < weakest.score) weakest = { key, score };
+	}
+	return weakest ? INDICATOR_LABELS[weakest.key] : null;
+}
+
 function parseIndicatorScores(breakdownJson: unknown): Record<string, number> {
 	const out: Record<string, number> = {};
 	if (!breakdownJson || typeof breakdownJson !== "object") return out;
@@ -72,6 +93,7 @@ export const getAdminDashboardSummaryFn = createServerFn({ method: "GET" })
 			return {
 				totalSatkers: 48,
 				averageScore: 94.25,
+				noDataSatkersCount: 0,
 				riskySatkersCount: 3,
 				safeSatkersCount: 41,
 				warningSatkersCount: 4,
@@ -103,8 +125,8 @@ export const getAdminDashboardSummaryFn = createServerFn({ method: "GET" })
 					)
 					.limit(1);
 
-				let latestScore = "95.00";
-				let status: "safe" | "warning" | "danger" = "safe";
+				// No snapshot with a total yet = no score (UAT-05), never a default.
+				let latestScore: string | null = null;
 				let indicators: Record<string, number> = {};
 				let dataKind: "aktual" | "proyeksi" | "kosong" = "kosong";
 
@@ -138,34 +160,41 @@ export const getAdminDashboardSummaryFn = createServerFn({ method: "GET" })
 					}
 				}
 
-				const numScore = parseFloat(latestScore);
-				if (numScore < 75) status = "danger";
-				else if (numScore < 90) status = "warning";
+				const numScore = latestScore === null ? null : parseFloat(latestScore);
+				const status: "safe" | "warning" | "danger" | "kosong" =
+					numScore === null
+						? "kosong"
+						: numScore < 75
+							? "danger"
+							: numScore < 90
+								? "warning"
+								: "safe";
 
 				return {
 					id: org.id,
 					code: org.kodeSatker,
 					name: org.name,
 					score: numScore,
-					gap: Math.round((100 - numScore) * 100) / 100,
+					gap: numScore === null ? null : Math.round((100 - numScore) * 100) / 100,
 					status,
 					dataKind,
 					indicators,
 					mainRisk:
-						status === "danger"
-							? "Deviasi RPD Halaman III > 15%"
-							: status === "warning"
-								? "Revolving UP terlambat"
-								: "Optimal",
+						status === "kosong"
+							? "Belum ada data"
+							: status === "safe"
+								? "Optimal"
+								: (weakestIndicatorLabel(indicators) ?? "Belum ada data"),
 					lastUpdated: org.updatedAt.toISOString().slice(0, 10),
 					isBlu: org.isBlu,
 				};
 			}),
 		);
 
-		const total = satkerSummaries.length || 1;
-		const sumScore = satkerSummaries.reduce((s, o) => s + o.score, 0);
-		const avg = (sumScore / total) || 95.0;
+		const scored = satkerSummaries.flatMap((s) => (s.score === null ? [] : [s.score]));
+		const avg = scored.length
+			? Math.round((scored.reduce((sum, score) => sum + score, 0) / scored.length) * 100) / 100
+			: null;
 
 		const dangerCount = satkerSummaries.filter(
 			(s) => s.status === "danger",
@@ -180,6 +209,7 @@ export const getAdminDashboardSummaryFn = createServerFn({ method: "GET" })
 		return {
 			totalSatkers: satkerSummaries.length,
 			averageScore: avg,
+			noDataSatkersCount: satkerSummaries.length - scored.length,
 			riskySatkersCount: dangerCount,
 			warningSatkersCount: warningCount,
 			safeSatkersCount: safeCount,

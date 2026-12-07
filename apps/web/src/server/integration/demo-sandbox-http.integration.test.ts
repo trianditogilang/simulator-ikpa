@@ -169,6 +169,18 @@ describe("DEMO-01 public demo sandbox", () => {
 		expect(write.body).toMatch(/ditolak|wewenang|unauthorized|forbidden/i);
 	});
 
+	it("opens Reminder Center with an empty delivery log, not mock data (UAT F13-13)", async () => {
+		const remindersId = await findServerFnId("/src/server/reminders.ts", "listOperatorRemindersFn");
+		const reminders = await callServerFn({
+			id: remindersId,
+			method: "GET",
+			data: { orgId: first.orgId },
+			authToken: first.cookie,
+		});
+		expect(reminders.status).toBe(200);
+		expect(reminders.body).not.toContain("del-mock-");
+	});
+
 	it("is invisible to the Admin KPPN", async () => {
 		const orgsId = await findServerFnId("/src/server/admin-monitoring.ts", "listAdminOrganizationsFn");
 		const orgs = await callServerFn({ id: orgsId, method: "GET", data: undefined, authToken: adminSessionToken });

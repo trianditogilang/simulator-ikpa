@@ -140,11 +140,16 @@ export async function getWorkdayCalendar(
  * 5. UP/TUP: Revolving GUP 30 Hari Kalender.
  * 6. Dispensasi SPM: Pengajuan SPM TW IV.
  */
+/** Today's date in WIB as YYYY-MM-DD. */
+export function todayWibIso(now = new Date()): string {
+	return now.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+}
+
 export async function getActiveReminderEvents(
 	db: DbClient | null,
 	_orgId: string,
 	fiscalYearId?: string,
-	currentDateIso = "2026-09-08",
+	currentDateIso = todayWibIso(),
 ): Promise<ActiveReminderEvent[]> {
 	const events: ActiveReminderEvent[] = [];
 	const today = currentDateIso;

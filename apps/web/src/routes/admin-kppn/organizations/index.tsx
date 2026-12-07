@@ -22,6 +22,10 @@ const INDICATOR_SHORT = [
 	{ key: "spm_dispensasi", label: "Dispensasi SPM", short: "Dis" },
 ];
 
+function formatOrDash(value: number | null): string {
+	return value === null ? "—" : value.toFixed(2).replace(".", ",");
+}
+
 function worstIndicator(indicators: Record<string, number>): {
 	key: string;
 	label: string;
@@ -29,6 +33,8 @@ function worstIndicator(indicators: Record<string, number>): {
 } {
 	let worst: { key: string; label: string; score: number } | null = null;
 	for (const meta of INDICATOR_SHORT) {
+		// Dispensasi SPM is a deduction: 0 is the best value, not the worst.
+		if (meta.key === "spm_dispensasi") continue;
 		const v = indicators[meta.key];
 		if (v === undefined || !Number.isFinite(v)) continue;
 		if (!worst || v < worst.score)
@@ -155,6 +161,7 @@ function AdminOrganizationsPage() {
 								<option value="danger">Kritis (Skor &lt; 75)</option>
 								<option value="warning">Waspada (75 - 89)</option>
 								<option value="safe">Aman (≥ 90)</option>
+								<option value="kosong">Belum ada data</option>
 							</select>
 
 							{/* Filter Indikator */}
@@ -274,14 +281,14 @@ function AdminOrganizationsPage() {
 												</span>
 											</td>
 											<td className="px-3 py-3 text-right font-semibold text-foreground">
-												{satker.totalScore.toFixed(2).replace(".", ",")}
+												{formatOrDash(satker.totalScore)}
 											</td>
 											<td
 												className={`px-3 py-3 text-right font-semibold ${
-													satker.gapScore < 0 ? "text-danger" : "text-success"
+													(satker.gapScore ?? 0) < 0 ? "text-danger" : "text-success"
 												}`}
 											>
-												{satker.gapScore.toFixed(2).replace(".", ",")}
+												{formatOrDash(satker.gapScore)}
 											</td>
 											<td className="px-3 py-3">
 												<div className="flex flex-col gap-0.5">
@@ -291,7 +298,9 @@ function AdminOrganizationsPage() {
 																? "bg-danger/10 text-danger"
 																: satker.riskLevel === "warning"
 																	? "bg-warning/10 text-warning"
-																	: "bg-success/10 text-success"
+																	: satker.riskLevel === "kosong"
+																		? "bg-surface-muted text-muted-foreground"
+																		: "bg-success/10 text-success"
 														}`}
 													>
 														{satker.primaryIndicatorLabel}
@@ -385,14 +394,14 @@ function AdminOrganizationsPage() {
 									</div>
 									<div className="text-right">
 										<div className="text-sm font-semibold text-foreground">
-											{satker.totalScore.toFixed(2).replace(".", ",")}
+											{formatOrDash(satker.totalScore)}
 										</div>
 										<div
 											className={`text-xs font-medium ${
-												satker.gapScore < 0 ? "text-danger" : "text-success"
+												(satker.gapScore ?? 0) < 0 ? "text-danger" : "text-success"
 											}`}
 										>
-											Gap {satker.gapScore.toFixed(2).replace(".", ",")}
+											Gap {formatOrDash(satker.gapScore)}
 										</div>
 									</div>
 								</div>

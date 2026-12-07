@@ -1,43 +1,62 @@
 # UAT Report — Revisi v2
 
-**Status:** `Blocked / Not a release approval`  
-**Environment:** Authenticated Preview verification pada `https://simulator-ikpa-web-git-staging-trianditogilang.vercel.app` dengan branch Neon test dan sesi Clerk Operator/Admin sementara; fixture data dibuat dan dibersihkan pada database test, release UAT lintas fase tetap belum selesai.
+**Status:** `In Progress / NO-GO` (F13-13, dimulai 2026-12-07)
+**Environment:** production VPS `https://simulator.ikpa.web.id` (`fb815a9`), browser bawaan Claude desktop. Operator diuji memakai sandbox "Coba Demo" (`DEMO-A8F9F4F5`, terhapus otomatis 24 jam); Admin memakai akun Admin KPPN Malang yang masuk sendiri oleh pemilik. Tidak ada data satker asli yang diubah.
 **Contract:** [Acceptance Criteria Revisi v2](revisi-v2/ACCEPTANCE-CRITERIA.md)
+**Bukti pendukung non-VPS:** integration `run-f13-02-integration.mjs` 109 lulus + 2 skip pada DB uji lokal terisolasi (2026-12-07, termasuk perbaikan UAT-01..03, 05, 06, 07); web unit 25 file/149 test; build; unit/golden test workspace.
 
-**Catatan ADR-008 (2026-11-18):** bukti di bawah berasal dari stack lama (Vercel Preview, Neon, Clerk). UAT F13-13 diulang pada staging VPS setelah MIG-07 dan F13-09. Per 2026-11-25 (MIG-07 selesai), gate F13-02..F13-08 sudah hijau ulang pada stack baru (PostgreSQL, Better Auth, SMTP); itu belum menjadi bukti UAT.
+Bukti stack lama (Vercel/Neon/Clerk, 2026-09) tidak lagi dipakai sebagai bukti UAT (ADR-008).
 
-`Done` di bawah berarti bukti unit/pure atau smoke lokal tersedia; bukan berarti
-UAT authenticated sudah lulus. Setiap criteria yang belum memiliki bukti
-staging tetap menahan go-live.
+## Hasil per kriteria
 
-| ID | Status | Bukti / blocker |
+| ID | Status | Bukti VPS 2026-12-07 / blocker |
 |---|---|---|
-| V2-AC-01 | Needs Fix | Landing smoke desktop/mobile 2/2; login persistence belum diuji |
-| V2-AC-02 | Blocked | Memerlukan Clerk/DB fixture terisolasi |
-| V2-AC-03 | Blocked | Access-pending/403 authenticated E2E belum tersedia |
-| V2-AC-04 | Done | Authenticated Playwright 12/12 memuat dashboard dan navigasi seluruh 8 workspace pada Chromium desktop + Mobile Chrome |
-| V2-AC-05 | Needs Fix | Branch Neon test + authenticated HTTP/DB isolation 10 test lulus; seluruh ServerFn dan E2E belum terwakili |
-| V2-AC-06 | Done | Authenticated Admin E2E 12/12 memverifikasi scope KPPN, agregat 8 indikator, detail read-only, dan peer rejection tanpa leakage |
-| V2-AC-07 | Needs Fix | Last-admin/self protection terverifikasi; multi-admin equivalence dan add/remove lifecycle belum diuji |
-| V2-AC-08 | Needs Fix | Unit validation dan Import deferred; import job/QStash serta sebagian scoped integration lulus |
-| V2-AC-09 | Done | Engine breakdown 8 baris dan version test tersedia |
-| V2-AC-10 | Done | Golden/boundary test workspace lulus |
-| V2-AC-11 | Done | Authenticated what-if E2E menjaga nilai Aktual tetap sama dan menyimpan hasil sebagai scenario terpisah |
-| V2-AC-12 | Needs Fix | Slot B persistence terverifikasi; Slot A/C belum diuji independen |
-| V2-AC-13 | Done | Nama scenario Slot B tersimpan dan muncul kembali di Riwayat |
-| V2-AC-14 | Done | Dashboard authenticated menampilkan 8 indikator |
-| V2-AC-15 | Done | Dua snapshot aktual fixture tampil konsisten pada Dashboard/Riwayat compare flow |
-| V2-AC-16 | Done | Compare dua evaluasi bulanan dengan Slot B scenario menampilkan tabel indikator IKPA |
-| V2-AC-17 | Blocked | Policy publish/retire DB test belum ada |
-| V2-AC-18 | Blocked | Mandatory lock DB/provider test belum ada |
-| V2-AC-19 | Needs Fix | Pure deadline test lulus; policy active integration belum ada |
-| V2-AC-20 | Blocked | Re-evaluation/snapshot version DB test belum ada |
-| V2-AC-21 | Blocked | Delivery replay/idempotency provider test belum ada |
-| V2-AC-22 | Done | Admin E2E 12/12 memverifikasi agregat 8 indikator dengan score/gap/source Aktual, Proyeksi, dan Kosong |
-| V2-AC-23 | Done | Admin E2E memverifikasi mandatory reminder/risk, failed delivery retry + audit, scope rejection, read-only tanpa kontrol operasional, dan policy fail-safe |
-| V2-AC-24 | Done | Authenticated Operator XLSX download lulus; ZIP signature guard; PDF/Admin export retired |
+| V2-AC-01 | Pass | Landing dengan Coba Demo dan satu form Masuk |
+| V2-AC-02 | Pass | Admin mendarat di `/admin-kppn/dashboard`, `/operator/*` dialihkan; sesi Operator demo mendarat di `/operator/dashboard` |
+| V2-AC-03 | Not Run | Butuh email tanpa mapping; bukti saat ini hanya integration |
+| V2-AC-04 | Pass | Dashboard 8 indikator; 8 workspace + Riwayat/Panduan/Pengaturan HTTP 200 |
+| V2-AC-05 | Pass (integration) | Sandbox tidak dapat membaca/menulis satker asli (`demo-sandbox-http`), isolasi F13-02 109 lulus; satker demo tidak tampil di Admin VPS |
+| V2-AC-06 | Pass | Detail satker 411782 read-only (0 input/tombol), hanya satker KPPN Malang |
+| V2-AC-07 | Partial | 2 Admin aktif, hapus akun sendiri nonaktif, pesan minimal 1 Admin aktif; siklus cabut/pulihkan tidak dijalankan di VPS |
+| V2-AC-08 | **Fail** | UAT-04: pagu akun 57 = −5.000 diterima dan tersimpan. Import 404 sesuai keputusan |
+| V2-AC-09 | Pass | 8 baris (7 berbobot + pengurang Dispensasi) dengan bobot dan Rule Set 2026.1 |
+| V2-AC-10 | Pass (unit) | Golden/boundary test workspace lulus; tidak bergantung VPS |
+| V2-AC-11 | Pass | What-if Revisi DIPA menampilkan Skor Simulasi; Aktual tetap 0 objek / 100,00 |
+| V2-AC-12 | Pass | Skenario tersimpan ke Slot A, B, C ("data aktual database tidak berubah") |
+| V2-AC-13 | Pass | Nama Slot A/B/C sama di dialog dan Riwayat |
+| V2-AC-14 | Pass | 8 indikator, 5 prioritas, gap, Data Belum Lengkap/Lengkap; catatan UAT-09, UAT-10 |
+| V2-AC-15 | Pass | Juli: Dashboard 94,98 = Riwayat 94,98 |
+| V2-AC-16 | Pass | Compare Juli + Agustus + Skenario B per indikator (2–3 item) |
+| V2-AC-17 | **Fail** | UAT-06: tidak ada UI buat/validasi/publish/retire rule set (server function ada, tidak dipanggil UI); halaman Rule Set error di production; UAT-07 |
+| V2-AC-18 | Blocked | Reminder Center Operator error 500 di VPS (UAT-01, sudah diperbaiki lokal); Admin melihat 5 policy MANDATORY read-only |
+| V2-AC-19 | Fail → fix lokal | UAT-02: tenggat dihitung dari tanggal tetap 2026-09-08 |
+| V2-AC-20 | Blocked | Bergantung UI AC-17; hanya bukti integration |
+| V2-AC-21 | Pass (integration) | Belum ada delivery di VPS (satker belum berisi transaksi) |
+| V2-AC-22 | **Fail** | UAT-05: satker tanpa snapshot tampil 95,00 "Sangat Baik/Optimal" dan rata-rata wilayah 95,00 |
+| V2-AC-23 | Partial | Halaman monitoring read-only, empty state benar; failed delivery belum teramati di VPS |
+| V2-AC-24 | Pass | XLSX: MIME spreadsheetml, signature `PK`, unduhan blob tanpa URL permanen |
+
+## Temuan
+
+| ID | Severity | Temuan | Status |
+|---|---|---|---|
+| UAT-01 | High | Reminder Center Operator 500 bila satker belum punya delivery (`reminders.ts` melempar error alih-alih daftar kosong); mengenai setiap satker baru dan 411782 | Diperbaiki lokal + regression integration; belum deploy |
+| UAT-02 | High | Event reminder Operator memakai tanggal default `2026-09-08`, bukan hari ini WIB | Diperbaiki lokal (`todayWibIso`) + unit test; belum deploy |
+| UAT-03 | Medium | Tenggat yang sudah lewat (Kontrak Dini TW I 31 Mar) tampil "Hari Ini!" di Dashboard | Diperbaiki lokal; belum deploy |
+| UAT-04 | Medium | Pagu negatif diterima (regex `decimal18_2` mengizinkan `-`) | Menunggu keputusan pemilik |
+| UAT-05 | High | Admin dashboard/daftar satker memakai nilai default 95,00 untuk satker tanpa snapshot; faktor risiko dan distribusi risiko memakai teks/angka tetap | Diperbaiki lokal: skor `null` → "—"/"Belum ada data", rata-rata hanya satker terdata, faktor risiko = indikator berbobot terendah, distribusi = indikator < 75; unit test. Belum deploy |
+| UAT-06 | High | Tidak ada UI pengelolaan rule set; halaman Rule Set mensyaratkan versi draft dan menggabungkan field mock | Sebagian: halaman Rule Set kini menampilkan rule set database tanpa mock dan tanpa syarat draft (lokal). UI draft/publish/retire menunggu keputusan pemilik; editor `$ruleSetId` tetap fail-closed di production |
+| UAT-07 | High | Riwayat Versi Policy menampilkan data mock di production (2026.2 draft, 2025.1, "520 snapshot") | Diperbaiki lokal: data dari `listAdminRuleSetsFn`, mock `policy-history` dihapus. Belum deploy |
+| UAT-08 | Medium | Kalender Hari Kerja Admin "belum tersedia" di production | Terbuka |
+| UAT-09 | Low | "Diperbarui" Dashboard tampil jam UTC (11.01) sedangkan Riwayat WIB (18.01) | Terbuka |
+| UAT-10 | Analisis | Workspace UP/TUP 74,94 vs kartu Dashboard Desember 53,13 | Perlu analisis |
+| UAT-11 | Low | Skenario bulan berjalan memberi Capaian Output 0,00 (Dashboard "Belum ada data"); dialog simpan "— poin" | Perlu analisis |
+| UAT-12 | Low | Reminder Center menulis "Pengiriman email belum aktif" padahal SMTP aktif | Terbuka |
+| UAT-13 | Low | Nama file ekspor mengulang tahun (`…-2026-2026-12-07.xlsx`) | Terbuka |
+| UAT-14 | Low | Detail Admin: Dispensasi SPM pengurang 0,00 berlabel "Kritis" | Terbuka |
 
 ## Release decision
 
-`NO-GO` sampai F13-02..F13-05, F13-08, F13-13, dan F13-14 memiliki bukti
-environment yang sesuai serta seluruh status non-`Done` ditutup oleh owner.
+`NO-GO`: V2-AC-08, 17, 22 gagal; 18–20 terblokir; UAT-01..03 belum di-deploy;
+V2-AC-03 belum dijalankan. Owner defect: pemilik/agent per keputusan cakupan
+perbaikan berikutnya.
