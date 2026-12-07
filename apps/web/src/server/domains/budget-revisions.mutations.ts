@@ -6,9 +6,13 @@ import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { writeAudit } from "../audit/write-audit";
 
+// Every decimal here is a pagu, which is never negative (UAT-04, owner decision 2026-12-07).
 const decimal18_2 = z
 	.string()
-	.regex(/^-?(?:0|[1-9]\d*)(?:\.\d{1,2})?$/, "Decimal 18,2 invalid");
+	.regex(
+		/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/,
+		"Pagu harus angka ≥ 0 dengan maksimal 2 desimal.",
+	);
 
 const upsertBudgetSchema = z.strictObject({
 	fiscalYearId: z.string().uuid(),

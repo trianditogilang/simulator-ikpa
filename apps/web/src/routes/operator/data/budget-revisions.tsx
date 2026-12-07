@@ -55,6 +55,9 @@ import {
 	type DipaRevisionRecord,
 } from "@/services/budget-revisions-service";
 
+/** UAT-04: pagu is never negative; the server rejects it too. */
+const NEGATIVE_PAGU_MESSAGE = "Pagu tidak boleh negatif.";
+
 export const Route = createFileRoute("/operator/data/budget-revisions")({
 	loader: async ({ context }) => {
 		const activeOrgId =
@@ -285,12 +288,16 @@ function BudgetRevisionsPage() {
 	const handleSaveInitialBudgets = async () => {
 		setActionMessage(null);
 		setErrorMessage(null);
+		const b51 = Number.parseFloat(initialBudget51) || 0;
+		const b52 = Number.parseFloat(initialBudget52) || 0;
+		const b53 = Number.parseFloat(initialBudget53) || 0;
+		const b57 = Number.parseFloat(initialBudget57) || 0;
+		if ([b51, b52, b53, b57].some((v) => v < 0)) {
+			setErrorMessage(NEGATIVE_PAGU_MESSAGE);
+			return;
+		}
 		setIsSubmitting(true);
 		try {
-			const b51 = Number.parseFloat(initialBudget51) || 0;
-			const b52 = Number.parseFloat(initialBudget52) || 0;
-			const b53 = Number.parseFloat(initialBudget53) || 0;
-			const b57 = Number.parseFloat(initialBudget57) || 0;
 
 			await saveInitialBudgets({
 				budgets: [
@@ -332,6 +339,10 @@ function BudgetRevisionsPage() {
 		setActionMessage(null);
 		setErrorMessage(null);
 		const amountVal = Number.parseFloat(singleBudgetAmount) || 0;
+		if (amountVal < 0) {
+			setErrorMessage(NEGATIVE_PAGU_MESSAGE);
+			return;
+		}
 		setIsSubmitting(true);
 		try {
 			await saveBudget({
@@ -464,6 +475,10 @@ function BudgetRevisionsPage() {
 		const a53A = Number.parseFloat(revAcc53After) || 0;
 		const a57B = Number.parseFloat(revAcc57Before) || 0;
 		const a57A = Number.parseFloat(revAcc57After) || 0;
+		if ([a51B, a51A, a52B, a52A, a53B, a53A, a57B, a57A].some((v) => v < 0)) {
+			setErrorMessage(NEGATIVE_PAGU_MESSAGE);
+			return;
+		}
 
 		const accountDetails: AccountRevisionDetail[] = [
 			{ accountCode: "51", paguBefore: a51B.toFixed(2), paguAfter: a51A.toFixed(2) },

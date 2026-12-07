@@ -1,7 +1,7 @@
 # UAT Report — Revisi v2
 
 **Status:** `In Progress / NO-GO` (F13-13, dimulai 2026-12-07)
-**Environment:** production VPS `https://simulator.ikpa.web.id` (putaran 1 `fb815a9`; putaran 2 `5e6b1d2`), browser bawaan Claude desktop. Operator diuji memakai sandbox "Coba Demo" (`DEMO-A8F9F4F5`, terhapus otomatis 24 jam); Admin memakai akun Admin KPPN Malang yang masuk sendiri oleh pemilik. Tidak ada data satker asli yang diubah.
+**Environment:** production VPS `https://simulator.ikpa.web.id` (putaran 1 `fb815a9`; putaran 2 `5e6b1d2` dan hotfix `9f38d50`), browser bawaan Claude desktop. Operator diuji memakai sandbox "Coba Demo" (`DEMO-A8F9F4F5`, terhapus otomatis 24 jam); Admin memakai akun Admin KPPN Malang yang masuk sendiri oleh pemilik. Tidak ada data satker asli yang diubah.
 **Contract:** [Acceptance Criteria Revisi v2](revisi-v2/ACCEPTANCE-CRITERIA.md)
 **Bukti pendukung non-VPS:** integration `run-f13-02-integration.mjs` 109 lulus + 2 skip pada DB uji lokal terisolasi (2026-12-07, termasuk perbaikan UAT-01..03, 05, 06, 07); web unit 25 file/149 test; build; unit/golden test workspace.
 
@@ -18,7 +18,7 @@ Bukti stack lama (Vercel/Neon/Clerk, 2026-09) tidak lagi dipakai sebagai bukti U
 | V2-AC-05 | Pass (integration) | Sandbox tidak dapat membaca/menulis satker asli (`demo-sandbox-http`), isolasi F13-02 109 lulus; satker demo tidak tampil di Admin VPS |
 | V2-AC-06 | Pass | Detail satker 411782 read-only (0 input/tombol), hanya satker KPPN Malang |
 | V2-AC-07 | Partial | 2 Admin aktif, hapus akun sendiri nonaktif, pesan minimal 1 Admin aktif; siklus cabut/pulihkan tidak dijalankan di VPS |
-| V2-AC-08 | **Fail** | UAT-04: pagu akun 57 = −5.000 diterima dan tersimpan. Import 404 sesuai keputusan |
+| V2-AC-08 | **Fail** | UAT-04: pagu akun 57 = −5.000 diterima dan tersimpan (fix lokal); UAT-16 untuk nilai lain. Import 404 sesuai keputusan |
 | V2-AC-09 | Pass | 8 baris (7 berbobot + pengurang Dispensasi) dengan bobot dan Rule Set 2026.1 |
 | V2-AC-10 | Pass (unit) | Golden/boundary test workspace lulus; tidak bergantung VPS |
 | V2-AC-11 | Pass | What-if Revisi DIPA menampilkan Skor Simulasi; Aktual tetap 0 objek / 100,00 |
@@ -28,8 +28,8 @@ Bukti stack lama (Vercel/Neon/Clerk, 2026-09) tidak lagi dipakai sebagai bukti U
 | V2-AC-15 | Pass | Juli: Dashboard 94,98 = Riwayat 94,98 |
 | V2-AC-16 | Pass | Compare Juli + Agustus + Skenario B per indikator (2–3 item) |
 | V2-AC-17 | **Fail** | UAT-06: tidak ada UI buat/validasi/publish/retire rule set (server function ada, tidak dipanggil UI); halaman Rule Set error di production; UAT-07 |
-| V2-AC-18 | Blocked | Reminder Center Operator error 500 di VPS (UAT-01, sudah diperbaiki lokal); Admin melihat 5 policy MANDATORY read-only |
-| V2-AC-19 | **Fail** | UAT-02 → UAT-15: memakai tanggal hari ini membuka event Capaian Output/UP-TUP/Dispensasi/Revisi DIPA yang ternyata data tetap prototipe; Reminder Center 500 untuk semua satker di `5e6b1d2`. Hotfix lokal menghapus event tetap; Tagihan H+17 dan Kontrak tetap dari data satker |
+| V2-AC-18 | Pass (`9f38d50`) | Reminder Center 411782 tampil; dialog policy MANDATORY: "wajib aktif", centang Aktifkan terkunci, lead time 0–20 hari maks 4; penolakan server lewat integration |
+| V2-AC-19 | **Fail** | UAT-02 → UAT-15: memakai tanggal hari ini membuka event Capaian Output/UP-TUP/Dispensasi/Revisi DIPA yang ternyata data tetap prototipe; Reminder Center 500 untuk semua satker di `5e6b1d2`. Hotfix `9f38d50` menghapus event tetap; Tagihan H+17 dan Kontrak dari data satker. Tenggat Output lima hari kerja dan GUP/PTUP belum ada di Reminder Center (UAT-15) |
 | V2-AC-20 | Blocked | Bergantung UI AC-17; hanya bukti integration |
 | V2-AC-21 | Pass (integration) | Belum ada delivery di VPS (satker belum berisi transaksi) |
 | V2-AC-22 | Pass (putaran 2) | UAT-05 diperbaiki: satker tanpa snapshot "—"/"Belum ada data", sumber Kosong; rata-rata hanya satker terdata |
@@ -40,10 +40,10 @@ Bukti stack lama (Vercel/Neon/Clerk, 2026-09) tidak lagi dipakai sebagai bukti U
 
 | ID | Severity | Temuan | Status |
 |---|---|---|---|
-| UAT-01 | High | Reminder Center Operator 500 bila satker belum punya delivery (`reminders.ts` melempar error alih-alih daftar kosong); mengenai setiap satker baru dan 411782 | Diperbaiki + regression integration, di-deploy `5e6b1d2`; verifikasi VPS tertahan UAT-15 |
+| UAT-01 | High | Reminder Center Operator 500 bila satker belum punya delivery (`reminders.ts` melempar error alih-alih daftar kosong); mengenai setiap satker baru dan 411782 | Diperbaiki + regression integration; **terverifikasi VPS `9f38d50`**: Reminder Center 411782 tampil, log delivery 0 |
 | UAT-02 | High | Event reminder Operator memakai tanggal default `2026-09-08`, bukan hari ini WIB | Diperbaiki (`todayWibIso`), di-deploy `5e6b1d2`; memicu UAT-15 |
 | UAT-03 | Medium | Tenggat yang sudah lewat (Kontrak Dini TW I 31 Mar) tampil "Hari Ini!" di Dashboard | Diperbaiki, di-deploy `5e6b1d2`; Dashboard 411782 tanpa "Hari Ini!" palsu |
-| UAT-04 | Medium | Pagu negatif diterima (regex `decimal18_2` mengizinkan `-`) | Menunggu keputusan pemilik |
+| UAT-04 | Medium | Pagu negatif diterima (regex `decimal18_2` mengizinkan `-`), menyimpang dari TSD (`budgets.amount`, `dipa_revisions.pagu_*` CHECK >= 0) | Diperbaiki lokal (keputusan pemilik 2026-12-07): server menolak pagu < 0 di pagu awal, edit akun, dan revisi; form menampilkan "Pagu tidak boleh negatif."; regression integration. Belum deploy |
 | UAT-05 | High | Admin dashboard/daftar satker memakai nilai default 95,00 untuk satker tanpa snapshot; faktor risiko dan distribusi risiko memakai teks/angka tetap | Diperbaiki lokal: skor `null` → "—"/"Belum ada data", rata-rata hanya satker terdata, faktor risiko = indikator berbobot terendah, distribusi = indikator < 75; unit test. **Terverifikasi VPS `5e6b1d2`**: 411782 "—"/"Belum ada data", rata-rata "—", distribusi 0/0/0 |
 | UAT-06 | High | Tidak ada UI pengelolaan rule set; halaman Rule Set mensyaratkan versi draft dan menggabungkan field mock | Sebagian: halaman Rule Set kini menampilkan rule set database tanpa mock dan tanpa syarat draft (lokal). UI draft/publish/retire menunggu keputusan pemilik; editor `$ruleSetId` tetap fail-closed di production. **VPS `5e6b1d2`**: halaman tampil 2026.1 Published |
 | UAT-07 | High | Riwayat Versi Policy menampilkan data mock di production (2026.2 draft, 2025.1, "520 snapshot") | Diperbaiki lokal: data dari `listAdminRuleSetsFn`, mock `policy-history` dihapus. **Terverifikasi VPS `5e6b1d2`**: hanya 2026.1 |
@@ -54,10 +54,11 @@ Bukti stack lama (Vercel/Neon/Clerk, 2026-09) tidak lagi dipakai sebagai bukti U
 | UAT-12 | Low | Reminder Center menulis "Pengiriman email belum aktif" padahal SMTP aktif | Terbuka |
 | UAT-13 | Low | Nama file ekspor mengulang tahun (`…-2026-2026-12-07.xlsx`) | Terbuka |
 | UAT-14 | Low | Detail Admin: Dispensasi SPM pengurang 0,00 berlabel "Kritis" | Terbuka |
-| UAT-15 | High | Event reminder Capaian Output, UP/TUP GUP, Dispensasi SPM, Revisi DIPA di jalur database adalah data tetap prototipe (dipatok 2026-09-08, sisa hari tertulis di kode). Dengan tanggal hari ini, tenggat Agustus melempar `end before start invalid` → Reminder Center 500 untuk semua satker di VPS `5e6b1d2`. Integration tidak menangkap karena NODE_ENV=test jatuh ke mock | Hotfix lokal (keputusan pemilik): event tetap dihapus, assertion integration diperketat (tanpa id `-mock`). Membangun event dari data satker: terbuka |
+| UAT-16 | Medium | TSD juga mewajibkan >= 0 untuk `rpd_lines.amount`, `realizations.amount`, `kkp_usages.amount`, `output_reports.rvro`, tetapi validasi RPD/realisasi/UP-TUP masih menerima `-` dan tidak ada CHECK constraint di database | Terbuka |
+| UAT-15 | High | Event reminder Capaian Output, UP/TUP GUP, Dispensasi SPM, Revisi DIPA di jalur database adalah data tetap prototipe (dipatok 2026-09-08, sisa hari tertulis di kode). Dengan tanggal hari ini, tenggat Agustus melempar `end before start invalid` → Reminder Center 500 untuk semua satker di VPS `5e6b1d2`. Integration tidak menangkap karena NODE_ENV=test jatuh ke mock | Hotfix `9f38d50` (keputusan pemilik), **terverifikasi VPS**: event tetap dihapus, assertion integration menolak id `-mock`. Membangun event Output/GUP/Dispensasi/Revisi DIPA dari data satker: terbuka |
 
 ## Release decision
 
-`NO-GO`: V2-AC-08, 17, 19 gagal; 18 dan 20 terblokir; hotfix UAT-15 belum di-deploy;
-V2-AC-03 belum dijalankan. Owner defect: pemilik/agent per keputusan cakupan
+`NO-GO`: V2-AC-08, 17, 19 gagal; V2-AC-20 terblokir; V2-AC-03 belum dijalankan;
+V2-AC-07 dan 23 parsial. Owner defect: pemilik/agent per keputusan cakupan
 perbaikan berikutnya.

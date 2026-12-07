@@ -11,7 +11,7 @@ import {
 	userAccesses,
 	users,
 } from "@simulator-ikpa/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
 
 const baseUrl = process.env.F13_02_HTTP_URL;
 const testDatabaseUrl = process.env.DATABASE_URL;
@@ -313,6 +313,21 @@ describe("F13-02 budget revisions authenticated HTTP boundary", () => {
 		});
 		expectDenied(result);
 		await expectPeerUnchanged();
+	});
+
+	it("upsertBudgetFn rejects a negative pagu and stores nothing (UAT-04)", async () => {
+		const id = await findServerFnId("upsertBudgetFn");
+		const result = await callServerFn({
+			id,
+			method: "POST",
+			data: { orgId, accountCode: "57", amount: "-5000.00", effectiveAt: "2026-01-01" },
+		});
+		expect(result.body).toMatch(/Pagu harus angka/);
+		const negative = await db
+			.select({ id: budgets.id })
+			.from(budgets)
+			.where(and(eq(budgets.fiscalYearId, fiscalYearId), lt(budgets.amount, "0")));
+		expect(negative).toHaveLength(0);
 	});
 
 	it("createRevisionFn rejects peer mutation and preserves peer records", async () => {

@@ -21,7 +21,10 @@ import { failIfProduction } from "./runtime-guards";
 
 const decimal18_2 = z
 	.string()
-	.regex(/^-?(?:0|[1-9]\d*)(?:\.\d{1,2})?$/, "Format desimal tidak valid (contoh: 500000000.00)");
+	.regex(
+		/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/,
+		"Pagu harus angka ≥ 0 dengan maksimal 2 desimal (contoh: 500000000.00)",
+	);
 
 export const upsertBudgetInputSchema = z.strictObject({
 	accountCode: z.enum(["51", "52", "53", "57"]),
