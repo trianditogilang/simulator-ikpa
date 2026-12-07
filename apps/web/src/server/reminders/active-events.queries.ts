@@ -95,21 +95,6 @@ const DEFAULT_CALENDAR: WorkdayCalendar = {
 	workdays: [],
 };
 
-const OFFICIAL_2026_OUTPUT_DEADLINES: Record<number, string> = {
-	1: "2026-04-30",
-	2: "2026-04-30",
-	3: "2026-04-30",
-	4: "2026-05-12",
-	5: "2026-06-10",
-	6: "2026-07-09",
-	7: "2026-08-11",
-	8: "2026-09-09",
-	9: "2026-10-09",
-	10: "2026-11-10",
-	11: "2026-12-09",
-	12: "2027-01-13",
-};
-
 export async function getWorkdayCalendar(
 	db: DbClient,
 	year = 2026,
@@ -130,20 +115,19 @@ export async function getWorkdayCalendar(
 	}
 }
 
+/** Today's date in WIB as YYYY-MM-DD. */
+export function todayWibIso(now = new Date()): string {
+	return now.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+}
+
 /**
  * Mengambil seluruh event pengingat aktif dari database untuk Satker tertentu
  * Mengikuti spesifikasi context guard:
  * 1. Belanja Kontraktual dan Penyelesaian Tagihan dipisah secara tegas.
  * 2. Penyelesaian Tagihan: BAST/BAPP pada SPM-LS kontraktual non-pegawai, H+17 hari kerja kanonis, selesai saat receivedAtKppn terisi.
  * 3. Belanja Kontraktual: 3 sub-event (Kontrak Dini TW I, Distribusi TW II, Akselerasi 53 TW I).
- * 4. Capaian Output: Open Period Reguler HK-7 M+1 dan Target Windows 10 HK.
- * 5. UP/TUP: Revolving GUP 30 Hari Kalender.
- * 6. Dispensasi SPM: Pengajuan SPM TW IV.
+ * Capaian Output, UP/TUP, Dispensasi SPM, dan Revisi DIPA belum diturunkan dari data satker (UAT-15).
  */
-/** Today's date in WIB as YYYY-MM-DD. */
-export function todayWibIso(now = new Date()): string {
-	return now.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-}
 
 export async function getActiveReminderEvents(
 	db: DbClient | null,
@@ -394,152 +378,9 @@ export async function getActiveReminderEvents(
 			}
 		}
 
-		// 3. Capaian Output (25% - Open Period 7 HK & Target 10 HK)
-		const currentMonth = 8; // Agustus 2026
-		const openPeriodDeadlineAug = OFFICIAL_2026_OUTPUT_DEADLINES[currentMonth]; // 2026-09-09
-		const workdaysToAugDeadline = countWorkdays(
-			today,
-			openPeriodDeadlineAug,
-			calendar,
-		);
-
-		events.push({
-			id: "evt-co-realization-aug",
-			indicatorKey: "output_achievement",
-			indicatorLabel: "Capaian Output",
-			eventType: "output_report_monthly",
-			eventTitle:
-				"Pelaporan & Konfirmasi Capaian Output (Open Period Reguler 7 HK)",
-			entityType: "output_report",
-			entityNumber: "Realisasi Kinerja Bulan Agustus 2026",
-			entityDetail:
-				"Batas Open Period Reguler Nasional: 09 September 2026 (7 Hari Kerja Awal M+1)",
-			baseDateLabel: "Akhir Bulan Pelaporan",
-			baseDate: "2026-08-31",
-			deadlineDate: openPeriodDeadlineAug,
-			daysRemaining: workdaysToAugDeadline,
-			dayType: "workday",
-			status:
-				workdaysToAugDeadline <= 0
-					? "urgent"
-					: workdaysToAugDeadline <= 2
-						? "urgent"
-						: "warning",
-			statusLabel:
-				workdaysToAugDeadline <= 0
-					? "H-0 Batas Hari Ini"
-					: `H-${workdaysToAugDeadline} Hari Kerja`,
-			nextMilestone: "H-0 Hari Kerja",
-			nextScheduledTime: `${openPeriodDeadlineAug} 08:00 WIB`,
-			recipients: ["Operator Satker", "PPK Satker"],
-			actionUrl: "/operator/data/output-achievement",
-			notes:
-				"Laporkan progres PCRO dan RVRO serta pastikan konfirmasi PPK telah dilakukan sebelum open period ditutup.",
-		});
-
-		events.push({
-			id: "evt-co-target-q4",
-			indicatorKey: "output_achievement",
-			indicatorLabel: "Capaian Output",
-			eventType: "output_target_update_due",
-			eventTitle:
-				"Pemutakhiran Proyeksi Target Triwulanan (10 Hari Kerja Awal TW)",
-			entityType: "target_window",
-			entityNumber: "Target Kinerja Triwulan IV TA 2026",
-			entityDetail:
-				"Jendela Terjadwal: 01 Oktober 2026 s.d. 14 Oktober 2026 (10 HK Awal Triwulan)",
-			baseDateLabel: "Awal Triwulan IV",
-			baseDate: "2026-10-01",
-			deadlineDate: "2026-10-14",
-			daysRemaining: 26,
-			dayType: "workday",
-			status: "safe",
-			statusLabel: "Terjadwal (Buka 01 Okt 2026)",
-			nextMilestone: "H-10 Hari Kerja",
-			nextScheduledTime: "2026-10-01 08:00 WIB",
-			recipients: ["Operator Satker", "PPK Satker"],
-			actionUrl: "/operator/data/output-achievement",
-			notes:
-				"Pemutakhiran target triwulanan dapat disesuaikan fleksibel jika terdapat perubahan DIPA resmi.",
-		});
-
-		// 4. Pengelolaan UP/TUP (10% - Revolving GUP 30 Hari Kalender)
-		events.push({
-			id: "evt-up-tup-revolving",
-			indicatorKey: "up_tup",
-			indicatorLabel: "Pengelolaan UP & TUP",
-			eventType: "up_tup_revolving_monthly",
-			eventTitle: "Batas Revolving GUP Bulanan (30 Hari Kalender)",
-			entityType: "up_tup",
-			entityNumber: "Rekening UP Tunai Satker",
-			entityDetail:
-				"SP2D GUP Terakhir: 15 Agustus 2026 • Batas 30 Hari: 14 September 2026",
-			baseDateLabel: "Tanggal SP2D Terakhir",
-			baseDate: "2026-08-15",
-			deadlineDate: "2026-09-14",
-			daysRemaining: 6,
-			dayType: "calendar_day",
-			status: "warning",
-			statusLabel: "H-6 Hari Kalender",
-			nextMilestone: "H-3 Hari Kalender",
-			nextScheduledTime: "2026-09-11 08:00 WIB",
-			recipients: ["Operator Satker", "Bendahara Pengeluaran"],
-			actionUrl: "/operator/up-tup",
-			notes:
-				"Lakukan revolving GUP minimal 1 kali dalam rentang 30 hari kalender dengan nominal optimal >= 50% UP.",
-		});
-
-		// 5. Dispensasi SPM (Pengurang Nilai - Langkah Akhir Tahun TW IV)
-		events.push({
-			id: "evt-spm-disp-q4",
-			indicatorKey: "spm_dispensation",
-			indicatorLabel: "Dispensasi SPM",
-			eventType: "spm_dispensation_q4",
-			eventTitle: "Batas Pengajuan SPM Dispensasi Akhir Tahun (TW IV)",
-			entityType: "spm_q4",
-			entityNumber: "Pengajuan SPM Triwulan IV TA 2026",
-			entityDetail:
-				"Langkah-Langkah Akhir Tahun (LLAT) 2026 • Batas: 31 Desember 2026",
-			baseDateLabel: "Awal Triwulan IV",
-			baseDate: "2026-10-01",
-			deadlineDate: "2026-12-31",
-			daysRemaining: 114,
-			dayType: "calendar_day",
-			status: "safe",
-			statusLabel: "Aman (Target Rasio < 5.00‰)",
-			nextMilestone: "H-21 Hari Kalender",
-			nextScheduledTime: "2026-12-10 08:00 WIB",
-			recipients: ["Operator Satker", "PPK Satker"],
-			actionUrl: "/operator/data/spm-dispensation",
-			notes:
-				"Kendalikan jumlah SPM Dispensasi agar tidak melebihi rasio permil pengurang nilai IKPA.",
-		});
-
-		// 6. Revisi DIPA (Batas Akhir Triwulan III)
-		events.push({
-			id: "evt-dipa-rev-q3",
-			indicatorKey: "dipa_revision",
-			indicatorLabel: "Revisi DIPA",
-			eventType: "dipa_revision_quarterly",
-			eventTitle: "Batas Akhir Revisi DIPA Triwulanan (TW III)",
-			entityType: "dipa",
-			entityNumber: "DIPA Petikan Satker TA 2026",
-			entityDetail:
-				"Batas Pengajuan Revisi Triwulan III: 30 September 2026 (1 Hari Kerja sebelum TW Berakhir)",
-			baseDateLabel: "Awal Triwulan III",
-			baseDate: "2026-07-01",
-			deadlineDate: "2026-09-30",
-			daysRemaining: 22,
-			dayType: "calendar_day",
-			status: "warning",
-			statusLabel: "H-22 Hari Kalender (Akhir TW III)",
-			nextMilestone: "H-14 Hari Kalender",
-			nextScheduledTime: "2026-09-16 08:00 WIB",
-			recipients: ["Operator Satker", "PPK Satker"],
-			actionUrl: "/operator/dipa-revision",
-			notes:
-				"Pastikan revisi anggaran telah diajukan sebelum batas akhir triwulan untuk menjaga akurasi RPD.",
-		});
+		// ponytail: UAT-15, Capaian Output, UP/TUP GUP, Dispensasi SPM and Revisi DIPA
+		// events were fixed prototype data anchored to 2026-09-08 and are removed until they
+		// are derived from the satker's own records.
 	} catch (err) {
 		console.error("Error fetching active reminder events from DB:", err);
 		failIfProduction(true, `Active reminder query failed: ${(err as Error).message}`);

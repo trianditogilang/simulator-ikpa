@@ -178,7 +178,12 @@ describe("DEMO-01 public demo sandbox", () => {
 			authToken: first.cookie,
 		});
 		expect(reminders.status).toBe(200);
+		// In NODE_ENV=test a failing query silently falls back to mock events and
+		// deliveries instead of the production 500, so any "-mock" id is a failure.
 		expect(reminders.body).not.toContain("del-mock-");
+		expect(reminders.body).not.toMatch(/"[a-z0-9-]+-mock(-\d+)?"/);
+		// No fixed prototype events anchored to 2026-09-08 (UAT-15).
+		expect(reminders.body).not.toContain("evt-co-realization-aug");
 	});
 
 	it("is invisible to the Admin KPPN", async () => {
