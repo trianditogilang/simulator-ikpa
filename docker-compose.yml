@@ -120,13 +120,15 @@ services:
         condition: service_healthy
 
 # Jadwal dalam UTC (WIB = UTC+7): daily 06.00 WIB, kirim reminder tiap 15 menit,
-# pemulihan import tertahan tiap 10 menit. `$$` = `$` literal untuk crond.
+# pemulihan import tertahan tiap 10 menit, hapus sandbox demo
+# > 24 jam tiap jam lewat menit 5 (DEMO-01). `$$` = `$` literal untuk crond.
 configs:
   crontab:
     content: |
       0 23 * * * wget -q -O- --header "Authorization: Bearer $$JOB_SECRET" --post-data '' http://app:3000/api/jobs/reminders/daily > /proc/1/fd/1 2>&1; echo > /proc/1/fd/1
       */15 * * * * wget -q -O- --header "Authorization: Bearer $$JOB_SECRET" --post-data '' http://app:3000/api/jobs/reminders/send > /proc/1/fd/1 2>&1; echo > /proc/1/fd/1
       */10 * * * * wget -q -O- --header "Authorization: Bearer $$JOB_SECRET" --post-data '' http://app:3000/api/jobs/import/process > /proc/1/fd/1 2>&1; echo > /proc/1/fd/1
+      5 * * * * wget -q -O- --header "Authorization: Bearer $$JOB_SECRET" --post-data '' http://app:3000/api/jobs/demo/cleanup > /proc/1/fd/1 2>&1; echo > /proc/1/fd/1
 
 volumes:
   pgdata:

@@ -102,6 +102,7 @@ sh scripts/backup-db.sh              # backup sebelum update
 git pull
 docker compose build app && docker compose run --rm --build migrate && docker compose up -d
 docker compose up -d --force-recreate proxy   # wajib bila Caddyfile berubah (F13-10)
+docker compose up -d --force-recreate scheduler   # wajib bila crontab di docker-compose.yml berubah (DEMO-01)
 ```
 
 Rollback aplikasi: `git checkout <commit-sebelumnya>`, lalu `docker compose build app && docker compose up -d`.

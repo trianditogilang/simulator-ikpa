@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import { isDemoEmail } from "./demo.server";
 
 export class MailerError extends Error {
 	constructor(public readonly code: "SMTP_NOT_CONFIGURED" | "SMTP_SEND_FAILED") {
@@ -40,13 +41,19 @@ function getTransporter(): Transporter {
  * Sends one email over SMTP and returns the provider message id.
  * Recipients, subject, and body are never logged or put into the thrown error,
  * so OTP codes and recipient lists cannot leak through logs or responses.
+ * Demo accounts (DEMO-01) never receive email: their addresses are dropped
+ * and a mail left with no recipient is skipped ("" message id).
  */
 export async function sendMail(mail: OutgoingMail): Promise<string> {
+	const to = (Array.isArray(mail.to) ? mail.to : [mail.to]).filter(
+		(address) => !isDemoEmail(address),
+	);
+	if (to.length === 0) return "";
 	const from = process.env.NOTIFICATION_SENDER_EMAIL?.trim();
 	if (!from) throw new MailerError("SMTP_NOT_CONFIGURED");
 
 	try {
-		const info = await getTransporter().sendMail({ from, ...mail });
+		const info = await getTransporter().sendMail({ from, ...mail, to });
 		return String(info.messageId ?? "");
 	} catch (error) {
 		if (error instanceof MailerError) throw error;

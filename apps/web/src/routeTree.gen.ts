@@ -46,6 +46,7 @@ import { Route as OperatorDataRpdRealizationRouteImport } from './routes/operato
 import { Route as OperatorDataSpmDispensationRouteImport } from './routes/operator/data/spm-dispensation'
 import { Route as AdminKppnPolicyRuleSetsIndexRouteImport } from './routes/admin-kppn/policy/rule-sets/index'
 import { Route as AdminKppnPolicyRuleSetsRuleSetIdRouteImport } from './routes/admin-kppn/policy/rule-sets/$ruleSetId'
+import { Route as ApiJobsDemoCleanupRouteImport } from './routes/api/jobs/demo/cleanup'
 import { Route as ApiJobsImportProcessRouteImport } from './routes/api/jobs/import/process'
 import { Route as ApiJobsRemindersDailyRouteImport } from './routes/api/jobs/reminders/daily'
 import { Route as ApiJobsRemindersSendRouteImport } from './routes/api/jobs/reminders/send'
@@ -246,6 +247,11 @@ const AdminKppnPolicyRuleSetsRuleSetIdRoute =
     path: '/policy/rule-sets/$ruleSetId',
     getParentRoute: () => AdminKppnRouteRoute,
   } as any)
+const ApiJobsDemoCleanupRoute = ApiJobsDemoCleanupRouteImport.update({
+  id: '/api/jobs/demo/cleanup',
+  path: '/api/jobs/demo/cleanup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiJobsImportProcessRoute = ApiJobsImportProcessRouteImport.update({
   id: '/api/jobs/import/process',
   path: '/api/jobs/import/process',
@@ -299,6 +305,7 @@ export interface FileRoutesByFullPath {
   '/operator/data/spm-dispensation': typeof OperatorDataSpmDispensationRoute
   '/admin-kppn/organizations/': typeof AdminKppnOrganizationsIndexRoute
   '/admin-kppn/policy/rule-sets/$ruleSetId': typeof AdminKppnPolicyRuleSetsRuleSetIdRoute
+  '/api/jobs/demo/cleanup': typeof ApiJobsDemoCleanupRoute
   '/api/jobs/import/process': typeof ApiJobsImportProcessRoute
   '/api/jobs/reminders/daily': typeof ApiJobsRemindersDailyRoute
   '/api/jobs/reminders/send': typeof ApiJobsRemindersSendRoute
@@ -341,6 +348,7 @@ export interface FileRoutesByTo {
   '/operator/data/spm-dispensation': typeof OperatorDataSpmDispensationRoute
   '/admin-kppn/organizations': typeof AdminKppnOrganizationsIndexRoute
   '/admin-kppn/policy/rule-sets/$ruleSetId': typeof AdminKppnPolicyRuleSetsRuleSetIdRoute
+  '/api/jobs/demo/cleanup': typeof ApiJobsDemoCleanupRoute
   '/api/jobs/import/process': typeof ApiJobsImportProcessRoute
   '/api/jobs/reminders/daily': typeof ApiJobsRemindersDailyRoute
   '/api/jobs/reminders/send': typeof ApiJobsRemindersSendRoute
@@ -384,6 +392,7 @@ export interface FileRoutesById {
   '/operator/data/spm-dispensation': typeof OperatorDataSpmDispensationRoute
   '/admin-kppn/organizations/': typeof AdminKppnOrganizationsIndexRoute
   '/admin-kppn/policy/rule-sets/$ruleSetId': typeof AdminKppnPolicyRuleSetsRuleSetIdRoute
+  '/api/jobs/demo/cleanup': typeof ApiJobsDemoCleanupRoute
   '/api/jobs/import/process': typeof ApiJobsImportProcessRoute
   '/api/jobs/reminders/daily': typeof ApiJobsRemindersDailyRoute
   '/api/jobs/reminders/send': typeof ApiJobsRemindersSendRoute
@@ -428,6 +437,7 @@ export interface FileRouteTypes {
     | '/operator/data/spm-dispensation'
     | '/admin-kppn/organizations/'
     | '/admin-kppn/policy/rule-sets/$ruleSetId'
+    | '/api/jobs/demo/cleanup'
     | '/api/jobs/import/process'
     | '/api/jobs/reminders/daily'
     | '/api/jobs/reminders/send'
@@ -470,6 +480,7 @@ export interface FileRouteTypes {
     | '/operator/data/spm-dispensation'
     | '/admin-kppn/organizations'
     | '/admin-kppn/policy/rule-sets/$ruleSetId'
+    | '/api/jobs/demo/cleanup'
     | '/api/jobs/import/process'
     | '/api/jobs/reminders/daily'
     | '/api/jobs/reminders/send'
@@ -512,6 +523,7 @@ export interface FileRouteTypes {
     | '/operator/data/spm-dispensation'
     | '/admin-kppn/organizations/'
     | '/admin-kppn/policy/rule-sets/$ruleSetId'
+    | '/api/jobs/demo/cleanup'
     | '/api/jobs/import/process'
     | '/api/jobs/reminders/daily'
     | '/api/jobs/reminders/send'
@@ -527,6 +539,7 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiJobsDemoCleanupRoute: typeof ApiJobsDemoCleanupRoute
   ApiJobsImportProcessRoute: typeof ApiJobsImportProcessRoute
   ApiJobsRemindersDailyRoute: typeof ApiJobsRemindersDailyRoute
   ApiJobsRemindersSendRoute: typeof ApiJobsRemindersSendRoute
@@ -793,6 +806,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminKppnPolicyRuleSetsRuleSetIdRouteImport
       parentRoute: typeof AdminKppnRouteRoute
     }
+    '/api/jobs/demo/cleanup': {
+      id: '/api/jobs/demo/cleanup'
+      path: '/api/jobs/demo/cleanup'
+      fullPath: '/api/jobs/demo/cleanup'
+      preLoaderRoute: typeof ApiJobsDemoCleanupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/jobs/import/process': {
       id: '/api/jobs/import/process'
       path: '/api/jobs/import/process'
@@ -904,6 +924,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiJobsDemoCleanupRoute: ApiJobsDemoCleanupRoute,
   ApiJobsImportProcessRoute: ApiJobsImportProcessRoute,
   ApiJobsRemindersDailyRoute: ApiJobsRemindersDailyRoute,
   ApiJobsRemindersSendRoute: ApiJobsRemindersSendRoute,

@@ -8,15 +8,21 @@ import {
 	authSessions,
 	authTwoFactors,
 	authVerifications,
+	kppnScopes,
 	organizations,
 	scoreSnapshots,
 	simulations,
 	userAccesses,
 	users,
 } from "@simulator-ikpa/db/schema";
-import { betterAuth } from "better-auth";
+import { type BetterAuthPlugin, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import {
+	APIError,
+	createAuthEndpoint,
+	createAuthMiddleware,
+} from "better-auth/api";
+import { setSessionCookie } from "better-auth/cookies";
 import { emailOTP, twoFactor } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { and, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
@@ -32,6 +38,13 @@ import {
 	KODE_SATKER_RULE,
 	maskEmailHint,
 } from "./auth-session";
+import {
+	buildDemoSatker,
+	countActiveDemoSandboxes,
+	DEMO_MAX_ACTIVE,
+	DEMO_SCOPE_CODE,
+	newDemoIdentity,
+} from "./demo.server";
 
 const OTP_ALLOWED_ATTEMPTS = 5;
 const OTP_EMAIL_MAX_SENDS = 5;
@@ -142,9 +155,12 @@ export async function findSatkerTakenMessage(
 		})
 		.from(organizations)
 		.innerJoin(userAccesses, eq(userAccesses.orgId, organizations.id))
+		.innerJoin(kppnScopes, eq(kppnScopes.id, organizations.kppnScopeId))
 		.leftJoin(users, eq(users.id, userAccesses.userId))
 		.where(
 			and(
+				// A demo satker renamed after a real one must not block it (DEMO-01).
+				ne(kppnScopes.code, DEMO_SCOPE_CODE),
 				or(
 					eq(organizations.kodeSatker, kode),
 					sql`lower(trim(${organizations.name})) = ${nama}`,
@@ -400,6 +416,8 @@ function createAuth(db: DbClient) {
 				"/sign-in/email": { window: 60, max: 30 },
 				"/sign-up/email": { window: 60, max: 10 },
 				"/two-factor/*": { window: 60, max: 30 },
+				// DEMO-01: 3 sandboxes per IP per 24 hours.
+				"/demo/start": { window: 24 * 60 * 60, max: 3 },
 			},
 		},
 		advanced: {
@@ -433,9 +451,51 @@ function createAuth(db: DbClient) {
 					},
 				},
 			}),
+			demoSandbox(db),
 			tanstackStartCookies(), // must stay last
 		],
 	});
+}
+
+/**
+ * DEMO-01 "Coba Demo": a passwordless Operator account with its own satker
+ * in the DEMO scope. The session is created directly, so no OTP step runs;
+ * it lasts one day (dontRememberMe) and the hourly cleanup removes the
+ * account after 24 hours.
+ */
+function demoSandbox(db: DbClient) {
+	return {
+		id: "demo-sandbox",
+		endpoints: {
+			startDemo: createAuthEndpoint(
+				"/demo/start",
+				{ method: "POST" },
+				async (ctx) => {
+					// ponytail: count-then-insert can overshoot by a few under a burst;
+					// the per-IP limit keeps that small.
+					if ((await countActiveDemoSandboxes(db)) >= DEMO_MAX_ACTIVE) {
+						throw new APIError("SERVICE_UNAVAILABLE", {
+							code: "DEMO_FULL",
+							message: "Demo sedang penuh, coba lagi nanti.",
+						});
+					}
+					const identity = newDemoIdentity();
+					const user = await ctx.context.internalAdapter.createUser({
+						email: identity.email,
+						name: identity.name,
+						emailVerified: true,
+					}, { method: "demo" });
+					await buildDemoSatker(db, user.id, identity);
+					const session = await ctx.context.internalAdapter.createSession(
+						user.id,
+						true,
+					);
+					await setSessionCookie(ctx, { session, user }, true);
+					return ctx.json({ ok: true });
+				},
+			),
+		},
+	} satisfies BetterAuthPlugin;
 }
 
 let instance: ReturnType<typeof createAuth> | null = null;

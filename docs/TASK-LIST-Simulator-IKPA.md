@@ -996,11 +996,12 @@ Route lama jangan dihapus. IA domain-centric diarsip di docs/future_plan.md.
   **Files:** `apps/web/src/server/admin-access.ts`, `apps/web/src/routes/admin-kppn/access.tsx` · **Depends:** MIG-03; format daftar satker dan PIC (kode, nama satker, email) dari pemilik
   **DoD:** Admin mengunggah satu berkas, melihat pratinjau per baris (valid, duplikat, satker sudah punya Operator) sebelum mengirim; setiap baris valid menjalankan jalur undangan yang sama dengan `assignUserAccessFn`; laporan hasil per baris; tenant isolation F13-02 tetap lulus.
 
-- [ ] **DEMO-01 — Mode demo untuk umum.** [Role: Product & IKPA Analyst]
+- [x] **DEMO-01 — Mode demo untuk umum.** [Role: Product & IKPA Analyst]
   **Dasar:** keinginan pemilik 2026-11-23 agar aplikasi dapat dicoba umum tanpa mengklaim satker sungguhan.
   **Depends:** keputusan produk pemilik (bentuk demo, data contoh, batas waktu/akun) · **DoD:** ditetapkan setelah keputusan; data demo terpisah dari data satker asli dan tidak dapat mengubahnya.
   **Keputusan pemilik 2026-12-07:** sandbox per pengunjung, hanya peran Operator (tidak ada demo Admin). Tombol "Coba Demo" di halaman depan membuat satker contoh milik pengunjung berisi data seed, tanpa email atau kata sandi; satker demo berada di lingkup KPPN demo terpisah sehingga isolasi F13-02 mencegahnya menyentuh data asli dan Admin KPPN Malang tidak melihatnya; data dihapus otomatis setelah 24 jam oleh scheduler yang ada; batas jumlah sandbox per IP dan batas total sandbox aktif; pengingat dan email tidak pernah dikirim untuk akun demo. Dikerjakan setelah F13-10 (CSRF + rate limit) dan sebelum UAT F13-13. **Depends:** F13-10; amandemen FSD v2 karena perubahan perilaku produk.
   **DoD:** semua butir keputusan di atas terpenuhi dan diuji; regression isolasi F13-02 membuktikan sandbox tidak dapat membaca/mengubah data satker asli dan tidak terlihat oleh Admin; penghapusan 24 jam teruji; batas per IP dan total teruji; tidak ada email/pengingat untuk akun demo.
+  **Evidence 2026-12-07 (Completed, lokal):** amandemen FSD v2 butir 9; rancangan `docs/superpowers/specs/2026-12-07-demo-sandbox-design.md`; `demo-sandbox-http.integration.test.ts` 6/6 dan integration total 108 + 2 skip; `mailer.server.test.ts`. Batas: 3 sandbox/IP/24 jam, 100 aktif. Rincian: DEVLOG Session 332.
 
 - [ ] **UIFIX-00 — Inventarisasi dan klasifikasi perbaikan.** [Role: Product & IKPA Analyst]
   **File:** `docs/BACKLOG.md`

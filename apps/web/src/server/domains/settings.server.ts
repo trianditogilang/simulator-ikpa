@@ -93,9 +93,8 @@ export async function registerSatkerForUser(
 	if (!scope) {
 		[scope] = await db.select().from(kppnScopes).where(eq(kppnScopes.code, "032")).limit(1) as unknown as typeof scope[];
 	}
-	if (!scope) {
-		[scope] = await db.select().from(kppnScopes).limit(1) as unknown as typeof scope[];
-	}
+	// Never fall back to "any scope": that could pick and rename the demo
+	// scope (DEMO-01).
 	if (!scope) {
 		[scope] = await db
 			.insert(kppnScopes)

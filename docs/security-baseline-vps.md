@@ -14,6 +14,7 @@ production `https://simulator.ikpa.web.id` dan compose lokal (staging, amandemen
 | Rate limit login, daftar, reset kata sandi, OTP | Better Auth, disimpan di tabel `auth_rate_limits` (per IP + kuota per email) — `apps/web/src/server/auth.server.ts` | MIG-03 |
 | Rate limit server function | 300 request/menit per IP untuk seluruh `/_serverFn/*` → 429 + log `rate_limited` — `apps/web/src/start.ts` | uji lokal Session 331 |
 | Rate limit upload dan export | 10/menit per satker di `uploadImportFn` dan `requestOperatorXlsxFn` — `apps/web/src/server/rate-limit.server.ts` | unit test |
+| Demo publik (DEMO-01) | `POST /api/auth/demo/start` tanpa login: 3 sandbox per IP per 24 jam (Better Auth, `auth_rate_limits`) dan 100 sandbox aktif; satker demo di lingkup KPPN `DEMO`, dihapus job tiap jam setelah 24 jam; email ke `@demo.invalid` tidak pernah dikirim | integration DEMO-01 |
 | Endpoint job | `/api/jobs/*` 404 dari luar (Caddy); scheduler memanggil lewat jaringan internal dengan Bearer `JOB_SECRET` | MIG-04, F13-09 |
 | Data sensitif tidak di-cache | `Cache-Control: no-store` untuk `/_serverFn/*`, `/api/*`, `/operator*`, `/admin-kppn*` (Caddy, menimpa header aplikasi) | `curl -I` |
 | CSRF server function | `createCsrfMiddleware` TanStack Start dengan `origin: APP_URL` (Caddy meneruskan HTTP, jadi origin request bukan origin publik). Request tanpa `Sec-Fetch-Site`/`Origin`/`Referer` ditolak 403. Better Auth memeriksa origin sendiri | uji lokal Session 331 |
