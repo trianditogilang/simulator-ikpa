@@ -1164,11 +1164,28 @@ describe("F13-02 Admin authenticated HTTP boundary", () => {
 		const [soleAfter] = await db.select({ active: userAccesses.active }).from(userAccesses).where(eq(userAccesses.id, soleAccess.id));
 		expect(soleAfter?.active).toBe(true);
 
+		// An audit row the second Admin wrote must survive its account (FSD butir 24, migration 0011).
+		const [ownAudit] = await db
+			.insert(auditLogs)
+			.values({ actorId: secondAdmin.id, action: "f13_02_actor_probe", entityType: "users", entityId: secondAdmin.id })
+			.returning({ id: auditLogs.id });
+
 		// With two active Admins in the scope, one may remove the other through the HTTP boundary.
 		const removed = await callServerFn({ id: hardDeleteId, method: "POST", data: { userId: secondAdmin.id }, authToken: adminSessionToken });
 		expect(removed.status).toBe(200);
 		expectBodyContains(removed.body, "Admin KPPN terakhir", false);
 		const [secondAfter] = await db.select({ id: users.id }).from(users).where(eq(users.id, secondAdmin.id));
 		expect(secondAfter).toBeUndefined();
+
+		const [deleteAudit] = await db
+			.select({ actorId: auditLogs.actorId, beforeJson: auditLogs.beforeJson })
+			.from(auditLogs)
+			.where(and(eq(auditLogs.entityId, secondAdmin.id), eq(auditLogs.action, "hard_delete_user")));
+		expect(deleteAudit?.actorId).toBe(adminUserId);
+		const before = deleteAudit?.beforeJson as { email?: string; accesses?: { id: string }[] } | null;
+		expect(before?.email).toBe(`second-admin-${fixtureTag}@example.invalid`);
+		expect(before?.accesses?.map((a) => a.id)).toContain(secondAccess.id);
+		const [probeAfter] = await db.select({ actorId: auditLogs.actorId }).from(auditLogs).where(eq(auditLogs.id, ownAudit.id));
+		expect(probeAfter).toEqual({ actorId: null });
 	});
 });

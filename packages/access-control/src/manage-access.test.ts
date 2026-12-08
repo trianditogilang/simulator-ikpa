@@ -374,8 +374,9 @@ describe("manage-access", () => {
 			} as unknown as Parameters<typeof hardDeleteUser>[0];
 			await expect(hardDeleteUser(mockDb, { actorUserId: mockActorId, targetUserId: mockTargetId })).rejects.toThrow(LastAdminRevocationError);
 		});
-		it("hard deletes user without retaining a deletion audit row", async () => {
+		it("audits the deleted account and its mappings before hard deleting it", async () => {
 			let call = 0;
+			const values = vi.fn().mockResolvedValue({});
 			const targetUser = { id: mockTargetId, email: "a@b.com", name: "A" };
 			const mockDb = {
 				select: vi.fn().mockImplementation(() => ({
@@ -385,18 +386,26 @@ describe("manage-access", () => {
 							if (call === 1) return { limit: () => Promise.resolve([targetUser]) };
 							if (call === 2) return Promise.resolve([{ kppnScopeId: mockScopeId }]);
 							if (call === 3) return Promise.resolve([{ total: 2 }]);
-							return Promise.resolve([]);
+							return Promise.resolve([{ id: mockAccessId, orgId: null }]);
 						}),
 					}),
 				})),
-				insert: vi.fn().mockReturnValue({ values: vi.fn().mockResolvedValue({}) }),
+				insert: vi.fn().mockReturnValue({ values }),
 				delete: vi.fn().mockReturnValue({ where: vi.fn().mockReturnValue({ returning: vi.fn().mockResolvedValue([targetUser]) }) }),
 			} as unknown as Parameters<typeof hardDeleteUser>[0];
 			const res = await hardDeleteUser(mockDb, { actorUserId: mockActorId, targetUserId: mockTargetId });
 			expect(res).toEqual(targetUser);
 			// auth verification records (trusted devices) + the users row
 			expect(mockDb.delete).toHaveBeenCalledTimes(2);
-			expect(mockDb.insert).not.toHaveBeenCalled();
+			expect(values).toHaveBeenCalledWith(
+				expect.objectContaining({
+					actorId: mockActorId,
+					action: "hard_delete_user",
+					entityType: "users",
+					entityId: mockTargetId,
+					beforeJson: { email: "a@b.com", name: "A", accesses: [{ id: mockAccessId, orgId: null }] },
+				}),
+			);
 		});
 	});
 

@@ -4,7 +4,7 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 
 ## Current Phase
 
-**Fase 13 — F13-00/F13-01/F13-02/F13-03/F13-04/F13-05/F13-06/F13-07/F13-08 selesai; MIG-00, MIG-01, MIG-02, MIG-04, dan MIG-06 selesai; MIG-03 dan MIG-05 selesai 2026-11-24; MIG-07 selesai 2026-11-25; F13-09 dan F13-11 selesai 2026-12-06 (production VPS `simulator.ikpa.web.id`; staging = compose lokal); F13-10 dan DEMO-01 selesai 2026-12-07 (keduanya di VPS); berikutnya UAT F13-13.**
+**Fase 13 — F13-00/F13-01/F13-02/F13-03/F13-04/F13-05/F13-06/F13-07/F13-08 selesai; MIG-00, MIG-01, MIG-02, MIG-04, dan MIG-06 selesai; MIG-03 dan MIG-05 selesai 2026-11-24; MIG-07 selesai 2026-11-25; F13-09 dan F13-11 selesai 2026-12-06 (production VPS `simulator.ikpa.web.id`; staging = compose lokal); F13-10 dan DEMO-01 selesai 2026-12-07 (keduanya di VPS); UAT F13-13 selesai 2026-12-08 (`GO`); berikutnya F13-14.**
 
 - Kontrak aktif: `docs/revisi-v2/` dan `docs/revisi-v2/ACCEPTANCE-CRITERIA.md`.
 - Baseline hijau: typecheck lulus, workspace Vitest 46 test files/329 tests lulus setelah source export retired dan regression webhook, `npm run lint` exit 0 (78 warning legacy), production build lulus, dan E2E smoke desktop/mobile 2/2 lulus.
@@ -30,6 +30,14 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 - MIG-07 (2026-11-25): gate F13-02..F13-07 hijau lokal pada stack baru, Quality Gate GitHub `45540194127` hijau, security review tanpa critical/high. Baseline: 47 file/326 test, integration 102 + 2 skip, E2E Operator dan Admin 12/12.
 
 ## Recent Sessions
+
+### Session 335 - 2026-12-08
+**Status:** F13-13 Completed — UAT `GO` setelah UAT-17 terverifikasi VPS `d271c74`
+- **Verifikasi lokal sebelum commit:** typecheck 0; unit semua workspace (web 27 file/157); lint 0 error; build 0; integration pada DB uji terpisah `simulator_ikpa_demo_test` di container compose (migrate + seed, 6 constraint `*_non_negative`, Mailpit menyala, dihapus setelahnya) 115 + 2 skip, tanpa id `-mock`. Format `from` `{ name, address }` dicek ke dokumentasi Nodemailer.
+- **VPS `d271c74` (deploy pemilik, migrate tanpa perubahan):** bundle `auth-form` memuat petunjuk Spam; layar kode verifikasi di browser bawaan menampilkan petunjuk Spam/Promosi + "Bukan spam"; pemilik melaporkan pengirim "Simulator IKPA" dan email masih masuk Spam (residual UAT-17 yang diterima) → UAT-17 terverifikasi, `docs/uat-report.md` `GO`.
+- **FSD butir 24 vs `hardDeleteUser` (keputusan pemilik: opsi A, audit sebelum hapus):** `hardDeleteUser` menulis audit `hard_delete_user` (pelaku Admin, `before_json` email/nama/semua mapping) dalam transaksi yang sama sebelum menghapus akun; migration manual `0011_audit_actor_set_null` (terdaftar di `_journal.json`) mengubah `audit_logs.actor_id` dari CASCADE (0006) ke SET NULL sehingga audit milik akun yang dihapus tetap ada. `cleanupExpiredDemoSandboxes` kini menghapus audit org/akun demo yang kedaluwarsa (sebelumnya ikut cascade). Perilaku hapus bagi pengguna tidak berubah; `releaseOrphanEmail` tidak diubah.
+- **Verifikasi opsi A:** typecheck 0; unit semua workspace (access-control 20, test `hardDeleteUser` kini mengharapkan audit); lint 0 error; `check:migrations` lulus; build 0; integration DB uji terpisah (migrate 0000–0011 + seed, FK `confdeltype = n`, dihapus) 115 + 2 skip, tanpa `-mock`: hapus Admin kedua lewat HTTP menulis audit `hard_delete_user` dengan aktor Admin sesi dan mapping-nya, audit milik akun terhapus tetap ada dengan `actor_id` NULL; cleanup demo menghapus audit sandbox lama.
+- **Belum:** `VALIDATE CONSTRAINT` migration 0010 (setelah 2026-12-09); commit dan deploy migration 0011.
 
 ### Session 334 - 2026-12-08
 **Status:** F13-13 In Progress — UAT-15 terverifikasi VPS `719c687`, AC-19 Pass; UAT-06 terverifikasi VPS `9c1419d` sampai draft, AC-17 Pass; UAT-08 terverifikasi VPS `3e81cc2`; AC-03 Pass; AC-07/23 Pass (integration + VPS UI); UAT-17 diperbaiki lokal, belum deploy; masih `NO-GO` sampai UAT-17 terverifikasi VPS

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { toJSONAsync } from "seroval";
 import { createDbClient } from "@simulator-ikpa/db";
 import {
+	auditLogs,
 	authSessions,
 	budgets,
 	fiscalYears,
@@ -235,6 +236,11 @@ describe("DEMO-01 public demo sandbox", () => {
 		const dayAgo = sql`now() - interval '25 hours'`;
 		await db.update(organizations).set({ createdAt: dayAgo }).where(eq(organizations.id, old.orgId));
 		await db.update(users).set({ createdAt: dayAgo }).where(eq(users.id, old.userId));
+		// Audit rows no longer cascade with the account (migration 0011): cleanup removes them.
+		const [probe] = await db
+			.insert(auditLogs)
+			.values({ actorId: old.userId, orgId: old.orgId, action: "demo_probe", entityType: "organizations", entityId: old.orgId })
+			.returning({ id: auditLogs.id });
 
 		const unauthorized = await fetch(`${baseUrl}/api/jobs/demo/cleanup`, { method: "POST" });
 		expect(unauthorized.status).toBe(401);
@@ -254,6 +260,8 @@ describe("DEMO-01 public demo sandbox", () => {
 		expect(goneUser).toHaveLength(0);
 		const goneFy = await db.select({ id: fiscalYears.id }).from(fiscalYears).where(eq(fiscalYears.orgId, old.orgId));
 		expect(goneFy).toHaveLength(0);
+		const goneAudit = await db.select({ id: auditLogs.id }).from(auditLogs).where(eq(auditLogs.id, probe.id));
+		expect(goneAudit).toHaveLength(0);
 
 		const kept = await db.select({ id: organizations.id }).from(organizations).where(eq(organizations.id, fresh.orgId));
 		expect(kept).toHaveLength(1);

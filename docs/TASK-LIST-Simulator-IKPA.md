@@ -1036,7 +1036,7 @@ Route lama jangan dihapus. IA domain-centric diarsip di docs/future_plan.md.
   **Files:** `docs/runbook-operations.md`, `docs/runbook-incidents.md`  
   **DoD:** Seed/admin recovery, failed migration/job/email/import, rule rollback, secret rotation, dan escalation owner tersedia. Selesai 2026-09-09; runbook sengaja menyatakan preview/staging sebagai prasyarat dan tidak mengasumsikan credential vendor.
 
-- [ ] **F13-13 â€” Laksanakan UAT berbasis acceptance criteria.** [Role: Product & IKPA Analyst]
+- [x] **F13-13 â€” Laksanakan UAT berbasis acceptance criteria.** [Role: Product & IKPA Analyst]
   **File:** `docs/uat-report.md` · **Depends tambahan (ADR-008):** MIG-07, F13-09, dan seluruh UIFIX yang disetujui; UAT dijalankan di VPS (`simulator.ikpa.web.id`) sebelum satker diundang, lalu akun dan data uji dibersihkan (amandemen F13-09 2026-12-06)  
   **Depends:** F13-00â€“F13-12
   **DoD:** Seluruh `V2-AC-01..24` pada `docs/revisi-v2/ACCEPTANCE-CRITERIA.md` memiliki bukti pass/fail, environment, owner defect, severity, dan keputusan rilis; acceptance criteria v1 yang historis tidak digunakan sebagai kontrak aktif.

@@ -5,6 +5,7 @@ import {
 	seedTargetUpdateWindows,
 } from "@simulator-ikpa/db";
 import {
+	auditLogs,
 	fiscalYears,
 	kppnScopes,
 	organizations,
@@ -12,7 +13,7 @@ import {
 	userAccesses,
 	users,
 } from "@simulator-ikpa/db/schema";
-import { and, count, eq, inArray, like, lt } from "drizzle-orm";
+import { and, count, eq, inArray, like, lt, or } from "drizzle-orm";
 
 // Public demo sandbox (DEMO-01, owner decision 2026-12-07): one satker per
 // visitor in its own KPPN scope, Operator only, removed after 24 hours.
@@ -119,18 +120,28 @@ export async function cleanupExpiredDemoSandboxes(
 		.select({ id: kppnScopes.id })
 		.from(kppnScopes)
 		.where(eq(kppnScopes.code, DEMO_SCOPE_CODE));
+	const expiredOrgs = and(
+		inArray(organizations.kppnScopeId, demoScope),
+		lt(organizations.createdAt, cutoff),
+	);
+	const expiredUsers = and(
+		like(users.email, `%${DEMO_EMAIL_DOMAIN}`),
+		lt(users.createdAt, cutoff),
+	);
+	// Audit rows outlive real accounts (migration 0011); demo history is disposable.
+	await db.delete(auditLogs).where(
+		or(
+			inArray(auditLogs.orgId, db.select({ id: organizations.id }).from(organizations).where(expiredOrgs)),
+			inArray(auditLogs.actorId, db.select({ id: users.id }).from(users).where(expiredUsers)),
+		),
+	);
 	const orgs = await db
 		.delete(organizations)
-		.where(
-			and(
-				inArray(organizations.kppnScopeId, demoScope),
-				lt(organizations.createdAt, cutoff),
-			),
-		)
+		.where(expiredOrgs)
 		.returning({ id: organizations.id });
 	const demoUsers = await db
 		.delete(users)
-		.where(and(like(users.email, `%${DEMO_EMAIL_DOMAIN}`), lt(users.createdAt, cutoff)))
+		.where(expiredUsers)
 		.returning({ id: users.id });
 	return { organizations: orgs.length, users: demoUsers.length };
 }

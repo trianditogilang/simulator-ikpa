@@ -177,6 +177,9 @@ export async function hardDeleteUser(db: DbClient, input: HardDeleteUserInput) {
 	return await runWithFallback(db, async (tx) => {
 		// Trusted-device and pending-OTP records reference the user by value, not FK.
 		await tx.delete(authVerifications).where(eq(authVerifications.value, input.targetUserId));
+		// FSD butir 24: the removed mappings are audited before they cascade away.
+		const accesses = await tx.select().from(userAccesses).where(eq(userAccesses.userId, input.targetUserId));
+		await tx.insert(auditLogs).values({ actorId: input.actorUserId, actorAccessType: "admin_kppn", action: "hard_delete_user", entityType: "users", entityId: input.targetUserId, orgId: accesses[0]?.orgId ?? null, beforeJson: { email: targetUser.email, name: targetUser.name, accesses } as unknown as Record<string, unknown>, afterJson: null, requestId: input.requestId ?? null });
 		const [deleted] = await tx.delete(users).where(eq(users.id, input.targetUserId)).returning();
 		return deleted ?? targetUser;
 	});
