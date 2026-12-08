@@ -1,4 +1,5 @@
 import {
+	check,
 	date,
 	index,
 	numeric,
@@ -7,6 +8,7 @@ import {
 	timestamp,
 	uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { fiscalYears } from "./fiscal-years";
 import { users } from "./identity";
 
@@ -35,5 +37,6 @@ export const kkpUsages = pgTable(
 		index("kkp_usages_fiscal_year_id_idx").on(table.fiscalYearId),
 		index("kkp_usages_month_idx").on(table.month),
 		index("kkp_usages_deleted_at_idx").on(table.deletedAt),
+		check("kkp_usages_amount_non_negative", sql`${table.amount} >= 0`),
 	],
 );

@@ -8,6 +8,7 @@ import {
 	fiscalYears,
 	kppnScopes,
 	organizations,
+	rpdLines,
 	userAccesses,
 	users,
 } from "@simulator-ikpa/db/schema";
@@ -328,6 +329,27 @@ describe("F13-02 budget revisions authenticated HTTP boundary", () => {
 			.from(budgets)
 			.where(and(eq(budgets.fiscalYearId, fiscalYearId), lt(budgets.amount, "0")));
 		expect(negative).toHaveLength(0);
+	});
+
+	it("the database refuses negative amounts even without the app (UAT-16, TSD CHECK >= 0)", async () => {
+		await expect(
+			db.insert(budgets).values({
+				fiscalYearId,
+				accountCode: "57",
+				amount: "-1.00",
+				effectiveAt: "2026-01-01",
+				createdBy: operatorUserId,
+			}),
+		).rejects.toThrow();
+		await expect(
+			db.insert(rpdLines).values({
+				fiscalYearId,
+				month: 1,
+				accountCode: "51",
+				amount: "-1.00",
+				createdBy: operatorUserId,
+			}),
+		).rejects.toThrow();
 	});
 
 	it("createRevisionFn rejects peer mutation and preserves peer records", async () => {

@@ -1641,6 +1641,7 @@ function DeviasiPage() {
 
 				{/* Drawer RPD Line */}
 				<DomainFormDrawer
+					error={errorMessage}
 					isOpen={isRpdDrawerOpen}
 					title={`Ubah Target RPD — ${ACCOUNT_LABELS[formAccount]} (${MONTH_NAMES[formMonth - 1]})`}
 					description="Rencana Penarikan Dana (RPD) pada Halaman III DIPA."
@@ -1693,6 +1694,7 @@ function DeviasiPage() {
 
 				{/* Drawer Realisasi Line */}
 				<DomainFormDrawer
+					error={errorMessage}
 					isOpen={isRealDrawerOpen}
 					title={`Ubah Realisasi SP2D — ${ACCOUNT_LABELS[formAccount]} (${MONTH_NAMES[formMonth - 1]})`}
 					description="Realisasi belanja yang telah diterbitkan SP2D."

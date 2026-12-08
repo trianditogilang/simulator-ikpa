@@ -1128,6 +1128,7 @@ function SpmDispensationPage() {
 
 				{/* Form Drawer: Tambah/Ubah SPM Q4 */}
 				<DomainFormDrawer
+					error={errorMessage}
 					isOpen={isDrawerOpen}
 					title={
 						editingSpmId

@@ -1356,6 +1356,7 @@ function UpTupPage() {
 
 				{/* Drawer 1: Form Tambah / Ubah UP/TUP/GUP */}
 				<DomainFormDrawer
+					error={errorMessage}
 					isOpen={isUpTupDrawerOpen}
 					title={editingUpTup ? "Ubah Transaksi UP / TUP / GUP" : "Catat Transaksi UP / TUP / GUP"}
 					description="Masukkan data penerbitan SP2D UP, TUP, revolving GUP, atau pertanggungjawaban TUP."
@@ -1878,6 +1879,7 @@ function UpTupPage() {
 
 				{/* Drawer 2: Form Input / Ubah KKP Bulanan */}
 				<DomainFormDrawer
+					error={errorMessage}
 					isOpen={isKkpDrawerOpen}
 					title={editingKkp ? "Ubah Realisasi KKP Bulanan" : "Atur Realisasi KKP Bulanan"}
 					description="Masukkan realisasi transaksi belanja menggunakan Kartu Kredit Pemerintah."

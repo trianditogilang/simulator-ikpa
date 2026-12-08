@@ -2129,6 +2129,7 @@ function ContractsInvoicesPage() {
 
 				{/* Drawer 1: Form Tambah / Ubah Kontrak */}
 				<DomainFormDrawer
+					error={errorMessage}
 					isOpen={isContractDrawerOpen}
 					title={
 						editingContractId ? "Ubah Data Kontrak" : "Tambah Data Kontrak Baru"
@@ -2296,6 +2297,7 @@ function ContractsInvoicesPage() {
 
 				{/* Drawer 2: Form Tambah / Ubah SPM-LS */}
 				<DomainFormDrawer
+					error={errorMessage}
 					isOpen={isSpmDrawerOpen}
 					title={editingSpmId ? "Ubah Data SPM-LS" : "Catat Penerbitan SPM-LS"}
 					description="Masukkan data SPM-LS yang diajukan ke KPPN atas penyelesaian BAST/BAPP."
