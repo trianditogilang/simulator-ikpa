@@ -1,15 +1,20 @@
 import type { DbClient } from "@simulator-ikpa/db";
 import {
 	contracts,
+	outputReports,
+	reminderPolicies,
 	spmLs,
+	upTupTransactions,
 	workdays,
 } from "@simulator-ikpa/db/schema";
 import {
 	addWorkdays,
 	countWorkdays,
+	type DeadlineFormula,
+	evaluateDeadline,
 	type WorkdayCalendar,
 } from "@simulator-ikpa/policy-reminder";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { failIfProduction } from "../runtime-guards";
 
 export interface ActiveReminderEvent {
@@ -120,13 +125,194 @@ export function todayWibIso(now = new Date()): string {
 	return now.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 }
 
+/** Bulan pelaporan terakhir yang sudah berakhir per `todayIso`. */
+export function previousMonth(todayIso: string): { year: number; month: number } {
+	const year = Number(todayIso.slice(0, 4));
+	const month = Number(todayIso.slice(5, 7)) - 1;
+	return month === 0 ? { year: year - 1, month: 12 } : { year, month };
+}
+
+function calendarDaysBetween(from: string, to: string): number {
+	return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+}
+
+function formatIdDate(iso: string): string {
+	return new Date(`${iso}T00:00:00Z`).toLocaleDateString("id-ID", {
+		day: "2-digit",
+		month: "long",
+		year: "numeric",
+		timeZone: "UTC",
+	});
+}
+
+/** Sisa waktu menuju deadline: hari kerja (H-5/H-2) atau hari kalender (H-7/H-3). */
+function countdown(
+	today: string,
+	deadline: string,
+	dayType: "workday" | "calendar_day",
+	calendar: WorkdayCalendar,
+): Pick<ActiveReminderEvent, "daysRemaining" | "status" | "statusLabel" | "nextMilestone"> {
+	const unit = dayType === "workday" ? "Hari Kerja" : "Hari Kalender";
+	const [warnAt, urgentAt] = dayType === "workday" ? [5, 2] : [7, 3];
+	const signed =
+		dayType === "workday"
+			? today > deadline
+				? -countWorkdays(deadline, today, calendar)
+				: countWorkdays(today, deadline, calendar)
+			: calendarDaysBetween(today, deadline);
+	if (signed < 0 || (signed === 0 && today > deadline))
+		return {
+			daysRemaining: signed,
+			status: "overdue",
+			statusLabel: `Lewat Batas ${formatIdDate(deadline)}`,
+			nextMilestone: "Eskalasi Terlambat",
+		};
+	if (signed === 0)
+		return { daysRemaining: 0, status: "urgent", statusLabel: "H-0 Batas Hari Ini", nextMilestone: `H-0 ${unit}` };
+	if (signed <= urgentAt)
+		return { daysRemaining: signed, status: "urgent", statusLabel: `H-${signed} ${unit} (Mendesak)`, nextMilestone: `H-0 ${unit}` };
+	if (signed <= warnAt)
+		return { daysRemaining: signed, status: "warning", statusLabel: `H-${signed} ${unit} (Perhatian)`, nextMilestone: `H-${urgentAt} ${unit}` };
+	return { daysRemaining: signed, status: "safe", statusLabel: `Aman (H-${signed} ${unit})`, nextMilestone: `H-${warnAt} ${unit}` };
+}
+
+/**
+ * Event pelaporan Capaian Output untuk bulan `month`, deadline dari formula policy aktif.
+ * Selesai bila ada laporan dan seluruhnya terkonfirmasi.
+ */
+export function buildOutputReportEvent(
+	formula: DeadlineFormula,
+	year: number,
+	month: number,
+	reports: Array<{ reportedAt: Date | string | null; confirmed: boolean }>,
+	today: string,
+	calendar: WorkdayCalendar,
+): ActiveReminderEvent {
+	const deadline = evaluateDeadline(formula, { year, month }, calendar);
+	const monthEnd = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+	const monthName = new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("id-ID", {
+		month: "long",
+		year: "numeric",
+		timeZone: "UTC",
+	});
+	const unconfirmed = reports.filter((r) => !r.confirmed).length;
+	const done = reports.length > 0 && unconfirmed === 0;
+	const late = reports.filter(
+		(r) =>
+			r.reportedAt &&
+			new Date(r.reportedAt).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }) >
+				deadline,
+	).length;
+	const state = done
+		? {
+				daysRemaining: 0,
+				status: "completed" as const,
+				statusLabel:
+					late === 0
+						? `Terkonfirmasi (${reports.length} RO)`
+						: `Terkonfirmasi, ${late} RO Lewat Batas`,
+				nextMilestone: "-",
+			}
+		: countdown(today, deadline, "workday", calendar);
+
+	return {
+		id: `evt-output-${year}-${String(month).padStart(2, "0")}`,
+		indicatorKey: "output_achievement",
+		indicatorLabel: "Capaian Output",
+		eventType: "output_report_monthly",
+		eventTitle: "Pelaporan & Konfirmasi Capaian Output",
+		entityType: "output_report",
+		entityNumber: `Capaian Output Bulan ${monthName}`,
+		entityDetail:
+			reports.length === 0
+				? `Belum ada laporan RO • Batas ${formatIdDate(deadline)}`
+				: `${reports.length} RO, ${unconfirmed} belum terkonfirmasi • Batas ${formatIdDate(deadline)}`,
+		baseDateLabel: "Akhir Bulan Pelaporan",
+		baseDate: monthEnd,
+		deadlineDate: deadline,
+		dayType: "workday",
+		...state,
+		nextScheduledTime: done ? "Laporan Terkonfirmasi" : `${deadline} 08:00 WIB`,
+		recipients: ["Operator Satker", "PPK Satker"],
+		actionUrl: "/operator/data/output-achievement",
+		notes: formula.description,
+	};
+}
+
+/**
+ * Event revolving GUP (sejak SP2D UP/GUP/GUP nihil terakhir) dan pertanggungjawaban TUP
+ * (sejak SP2D TUP terakhir yang belum di-PTUP/setor), deadline dari formula policy aktif.
+ */
+export function buildRevolvingEvents(
+	formula: DeadlineFormula,
+	rows: Array<{ type: string; sp2dAt: string }>,
+	today: string,
+	calendar: WorkdayCalendar,
+): ActiveReminderEvent[] {
+	const latest = (types: string[]) =>
+		rows
+			.filter((r) => types.includes(r.type))
+			.map((r) => r.sp2dAt)
+			.sort()
+			.at(-1);
+	const events: ActiveReminderEvent[] = [];
+	const make = (
+		kind: "gup" | "ptup",
+		base: string,
+		title: string,
+		entity: string,
+		baseLabel: string,
+	): ActiveReminderEvent => {
+		const deadline = evaluateDeadline(
+			formula,
+			{ year: Number(base.slice(0, 4)), referenceDate: base },
+			calendar,
+		);
+		return {
+			id: `evt-${kind}-${base}`,
+			indicatorKey: "up_tup",
+			indicatorLabel: "Pengelolaan UP & TUP",
+			eventType: "up_tup_revolving_monthly",
+			eventTitle: title,
+			entityType: "up_tup",
+			entityNumber: entity,
+			entityDetail: `${baseLabel}: ${formatIdDate(base)} • Batas: ${formatIdDate(deadline)}`,
+			baseDateLabel: baseLabel,
+			baseDate: base,
+			deadlineDate: deadline,
+			dayType: "calendar_day",
+			...countdown(today, deadline, "calendar_day", calendar),
+			nextScheduledTime: `${deadline} 08:00 WIB`,
+			recipients: ["Operator Satker", "Bendahara Pengeluaran"],
+			actionUrl: "/operator/up-tup",
+			notes: formula.description,
+		};
+	};
+
+	const lastRevolving = latest(["UP", "GUP", "GUP_NIHIL"]);
+	if (lastRevolving)
+		events.push(
+			make("gup", lastRevolving, "Batas Pengajuan GUP", "Revolving UP Tunai Satker", "SP2D UP/GUP Terakhir"),
+		);
+
+	const lastTup = latest(["TUP"]);
+	const lastClose = latest(["PTUP", "SETORAN_TUP"]);
+	if (lastTup && !(lastClose && lastClose >= lastTup))
+		events.push(
+			make("ptup", lastTup, "Batas Pertanggungjawaban TUP (PTUP)", "Tambahan UP Satker", "SP2D TUP"),
+		);
+
+	return events;
+}
+
 /**
  * Mengambil seluruh event pengingat aktif dari database untuk Satker tertentu
  * Mengikuti spesifikasi context guard:
  * 1. Belanja Kontraktual dan Penyelesaian Tagihan dipisah secara tegas.
  * 2. Penyelesaian Tagihan: BAST/BAPP pada SPM-LS kontraktual non-pegawai, H+17 hari kerja kanonis, selesai saat receivedAtKppn terisi.
  * 3. Belanja Kontraktual: 3 sub-event (Kontrak Dini TW I, Distribusi TW II, Akselerasi 53 TW I).
- * Capaian Output, UP/TUP, Dispensasi SPM, dan Revisi DIPA belum diturunkan dari data satker (UAT-15).
+ * 4. Capaian Output dan GUP/PTUP: formula deadline dari policy aktif, data dari laporan output dan transaksi UP/TUP.
+ * Dispensasi SPM dan Revisi DIPA belum diturunkan dari data satker (UAT-15).
  */
 
 export async function getActiveReminderEvents(
@@ -378,9 +564,66 @@ export async function getActiveReminderEvents(
 			}
 		}
 
-		// ponytail: UAT-15, Capaian Output, UP/TUP GUP, Dispensasi SPM and Revisi DIPA
-		// events were fixed prototype data anchored to 2026-09-08 and are removed until they
-		// are derived from the satker's own records.
+		// 3 & 4. Capaian Output dan GUP/PTUP dari data satker, formula dari policy aktif (UAT-15).
+		// Dispensasi SPM dan Revisi DIPA belum diturunkan dari data (di luar V2-AC-19).
+		const policyRows = await db
+			.select({
+				eventType: reminderPolicies.eventType,
+				deadlineFormula: reminderPolicies.deadlineFormula,
+			})
+			.from(reminderPolicies)
+			.where(
+				and(
+					eq(reminderPolicies.isActive, true),
+					inArray(reminderPolicies.eventType, [
+						"output_report_monthly",
+						"up_tup_revolving_monthly",
+					]),
+				),
+			);
+		const formulaOf = (eventType: string) =>
+			policyRows.find((p) => p.eventType === eventType)?.deadlineFormula as
+				| DeadlineFormula
+				| undefined;
+
+		const outputFormula = formulaOf("output_report_monthly");
+		if (outputFormula) {
+			const { year, month } = previousMonth(today);
+			const reports = await db
+				.select({
+					reportedAt: outputReports.reportedAt,
+					confirmed: outputReports.confirmed,
+				})
+				.from(outputReports)
+				.where(
+					and(
+						fiscalYearId ? eq(outputReports.fiscalYearId, fiscalYearId) : sql`1=1`,
+						eq(outputReports.month, month),
+						isNull(outputReports.deletedAt),
+					),
+				);
+			events.push(
+				buildOutputReportEvent(outputFormula, year, month, reports, today, calendar),
+			);
+		}
+
+		const revolvingFormula = formulaOf("up_tup_revolving_monthly");
+		if (revolvingFormula) {
+			const upTupRows = await db
+				.select({ type: upTupTransactions.type, sp2dAt: upTupTransactions.sp2dAt })
+				.from(upTupTransactions)
+				.where(
+					and(
+						fiscalYearId
+							? eq(upTupTransactions.fiscalYearId, fiscalYearId)
+							: sql`1=1`,
+						isNull(upTupTransactions.deletedAt),
+					),
+				);
+			events.push(
+				...buildRevolvingEvents(revolvingFormula, upTupRows, today, calendar),
+			);
+		}
 	} catch (err) {
 		console.error("Error fetching active reminder events from DB:", err);
 		failIfProduction(true, `Active reminder query failed: ${(err as Error).message}`);

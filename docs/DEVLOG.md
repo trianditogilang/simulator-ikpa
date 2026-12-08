@@ -31,6 +31,13 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 
 ## Recent Sessions
 
+### Session 334 - 2026-12-08
+**Status:** F13-13 In Progress — UAT-15 diperbaiki lokal, belum deploy
+- **Keputusan pemilik (konflik sumber):** tenggat Output Reminder Center mengikuti policy aktif `output_report_monthly` (5 HK setelah akhir bulan, sesuai FSD/AC-19), bukan tabel Open Period HK-7 2026 yang dipakai mesin skor; GUP/PTUP mengikuti policy aktif `up_tup_revolving_monthly` (30 hari kalender); Dispensasi SPM dan Revisi DIPA di luar cakupan (bukan bagian AC-19).
+- **UAT-15:** `active-events.queries.ts` membaca formula policy aktif lewat `evaluateDeadline`; event Output untuk bulan terakhir yang berakhir dari `output_reports` (selesai bila semua RO terkonfirmasi), event GUP dari SP2D UP/GUP/GUP nihil terakhir, event PTUP dari SP2D TUP terakhir yang belum di-PTUP/setor. Policy tidak aktif → event tidak dibuat.
+- **Verifikasi:** typecheck 0; unit semua workspace (web 26 file/152, termasuk `active-events.test.ts` baru); biome lint reminders 0; build 0; integration pada DB uji `simulator_ikpa_demo_test` (migrate + seed, dihapus) 111 + 2 skip, assertion baru: Reminder Center sandbox memuat `evt-output-` dan `evt-gup-` tanpa id `-mock`.
+- **Residual:** tenggat Output reminder (5 HK) berbeda dari tenggat ketepatan waktu di skor (HK-7) sampai policy atau engine diselaraskan; Dashboard memakai `daysRemaining` gabungan hari kerja/kalender untuk urutan tenggat terdekat.
+
 ### Session 333 - 2026-12-07
 **Status:** F13-13 In Progress — putaran 1 UAT di VPS `NO-GO`; perbaikan High lokal, belum deploy
 - **UAT VPS** (`fb815a9`, browser bawaan; Operator = sandbox Coba Demo, Admin = akun pemilik): hasil per AC dan 14 temuan di `docs/uat-report.md`. Lulus VPS: AC-01/02/04/06/09/11–16/24. Gagal: AC-08 (pagu negatif), AC-17 (tidak ada UI rule set), AC-19, AC-22 (skor default 95,00). Limit demo 3/IP/24 jam terbukti 429 di VPS. Tidak ada data satker asli diubah.

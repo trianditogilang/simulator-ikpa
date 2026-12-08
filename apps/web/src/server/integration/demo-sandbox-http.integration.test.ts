@@ -184,6 +184,9 @@ describe("DEMO-01 public demo sandbox", () => {
 		expect(reminders.body).not.toMatch(/"[a-z0-9-]+-mock(-\d+)?"/);
 		// No fixed prototype events anchored to 2026-09-08 (UAT-15).
 		expect(reminders.body).not.toContain("evt-co-realization-aug");
+		// Output and GUP events derived from the sandbox's own data via active policies (UAT-15).
+		expect(reminders.body).toContain("evt-output-");
+		expect(reminders.body).toContain("evt-gup-");
 	});
 
 	it("is invisible to the Admin KPPN", async () => {
