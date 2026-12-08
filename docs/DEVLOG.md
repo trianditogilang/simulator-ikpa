@@ -31,6 +31,11 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 
 ## Recent Sessions
 
+### Session 336 - 2026-12-08
+**Status:** UIFIX-01 In Progress — lulus lokal, menunggu deploy dan cek VPS
+- **Permintaan pemilik:** ikon keluar bermakna sama tetapi panah ke kiri. Keputusan pemilik: hanya 2 ikon yang ada (`auth-card.tsx`, `access-pending.tsx`); tombol teks di menu Operator/Admin tidak diubah, sehingga glob operator-freeze tidak tersentuh. Ikon `LogOut` yang sama dicerminkan dengan `-scale-x-100` (tanpa ikon/dependency baru).
+- **Verifikasi:** typecheck 0; unit semua workspace (web 157); lint 0 error; build 0; CSS build memuat `.-scale-x-100` (`scale: -1 1`). Ikon belum dilihat di browser (butuh sesi login) — dicek di VPS setelah deploy. Integration tidak dijalankan (hanya kelas CSS).
+
 ### Session 335 - 2026-12-08
 **Status:** F13-13 Completed — UAT `GO` setelah UAT-17 terverifikasi VPS `d271c74`
 - **Verifikasi lokal sebelum commit:** typecheck 0; unit semua workspace (web 27 file/157); lint 0 error; build 0; integration pada DB uji terpisah `simulator_ikpa_demo_test` di container compose (migrate + seed, 6 constraint `*_non_negative`, Mailpit menyala, dihapus setelahnya) 115 + 2 skip, tanpa id `-mock`. Format `from` `{ name, address }` dicek ke dokumentasi Nodemailer.

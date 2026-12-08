@@ -59,7 +59,7 @@ function SignedInCard({
 					redirectUrl="/"
 					className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-muted-foreground transition hover:bg-surface-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 				>
-					<LogOut className="size-3.5" />
+					<LogOut className="size-3.5 -scale-x-100" />
 					<span>Keluar dari Sesi</span>
 				</SignOutAction>
 			</div>

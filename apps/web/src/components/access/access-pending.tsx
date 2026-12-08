@@ -330,7 +330,7 @@ export function AccessPending({
 					</Link>
 
 					<SignOutAction className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground">
-						<LogOut className="size-3.5" />
+						<LogOut className="size-3.5 -scale-x-100" />
 						<span>Keluar dari Sesi</span>
 					</SignOutAction>
 				</div>
