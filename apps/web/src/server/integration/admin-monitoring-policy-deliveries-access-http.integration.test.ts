@@ -14,6 +14,7 @@ import {
 	simulations,
 	userAccesses,
 	users,
+	workdays,
 } from "@simulator-ikpa/db/schema";
 import { and, eq, sql } from "drizzle-orm";
 
@@ -97,6 +98,7 @@ let fy2027Id = "";
 let sim2027Id = "";
 let snap2027Id = "";
 let delivery2027Id = "";
+const workdayTestYear = 2031;
 
 async function findServerFnId(
 	sourcePath: string,
@@ -438,6 +440,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+	await db.delete(workdays).where(eq(workdays.year, workdayTestYear));
+	await db
+		.delete(auditLogs)
+		.where(and(eq(auditLogs.entityType, "workdays"), sql`${auditLogs.afterJson}->>'year' = ${String(workdayTestYear)} or ${auditLogs.beforeJson}->>'year' = ${String(workdayTestYear)}`));
 	if (ownAssignedAccessId) {
 		await db.delete(userAccesses).where(eq(userAccesses.id, ownAssignedAccessId));
 	}
@@ -1051,5 +1057,64 @@ describe("F13-02 Admin authenticated HTTP boundary", () => {
 			.limit(1);
 		expect(remainingAccess.length).toBe(0);
 		ownAssignedAccessId = "";
+	});
+	it("Admin manages the workday calendar with audit; Operator is denied (UAT-08)", async () => {
+		const path = "/src/server/admin-policy.ts";
+		const [listId, upsertId, deleteId] = await Promise.all([
+			findServerFnId(path, "listAdminWorkdaysFn"),
+			findServerFnId(path, "upsertWorkdayFn"),
+			findServerFnId(path, "deleteWorkdayFn"),
+		]);
+		const newYear = `${workdayTestYear}-01-01`;
+		const saturday = `${workdayTestYear}-01-04`;
+		const monday = `${workdayTestYear}-01-06`;
+		const asAdmin = (id: string, method: "GET" | "POST", data: unknown) =>
+			callServerFn({ id, method, data, authToken: adminSessionToken });
+
+		expectDenied(await callServerFn({ id: listId, method: "GET", data: { year: workdayTestYear } }), []);
+		expectDenied(
+			await callServerFn({ id: upsertId, method: "POST", data: { date: newYear, isHoliday: true, description: "x" } }),
+			[],
+		);
+		expectDenied(await callServerFn({ id: deleteId, method: "POST", data: { date: newYear } }), []);
+
+		await asAdmin(upsertId, "POST", { date: newYear, isHoliday: true, description: "Tahun Baru uji" });
+		await asAdmin(upsertId, "POST", { date: newYear, isHoliday: true, description: "Tahun Baru Masehi uji" });
+		await asAdmin(upsertId, "POST", { date: saturday, isHoliday: false, description: "Sabtu masuk uji" });
+		const weekdayRefused = await asAdmin(upsertId, "POST", {
+			date: monday,
+			isHoliday: false,
+			description: "Senin bukan akhir pekan",
+		});
+		expect(weekdayRefused.body).toMatch(/Sabtu atau Minggu/);
+
+		const rows = await db.select().from(workdays).where(eq(workdays.year, workdayTestYear));
+		expect(rows.map((r) => [r.date, r.isHoliday, r.description]).sort()).toEqual([
+			[newYear, true, "Tahun Baru Masehi uji"],
+			[saturday, false, "Sabtu masuk uji"],
+		]);
+		const holidayId = rows.find((r) => r.date === newYear)?.id ?? "";
+		const upserts = await db
+			.select({ beforeJson: auditLogs.beforeJson, afterJson: auditLogs.afterJson })
+			.from(auditLogs)
+			.where(and(eq(auditLogs.entityId, holidayId), eq(auditLogs.action, "upsert_workday")));
+		expect(upserts).toHaveLength(2);
+		expect(upserts.some((a) => (a.beforeJson as { description?: string } | null)?.description === "Tahun Baru uji")).toBe(true);
+
+		// The previous year's page carries the next year's holidays: deadlines cross into January.
+		const previousYear = await asAdmin(listId, "GET", { year: workdayTestYear - 1 });
+		expect(previousYear.status).toBe(200);
+		expectBodyContains(previousYear.body, newYear);
+		expectBodyContains(previousYear.body, "-mock", false);
+
+		await asAdmin(deleteId, "POST", { date: newYear });
+		await asAdmin(deleteId, "POST", { date: saturday });
+		const remaining = await db.select().from(workdays).where(eq(workdays.year, workdayTestYear));
+		expect(remaining).toHaveLength(0);
+		const deletes = await db
+			.select({ id: auditLogs.id })
+			.from(auditLogs)
+			.where(and(eq(auditLogs.entityId, holidayId), eq(auditLogs.action, "delete_workday")));
+		expect(deletes).toHaveLength(1);
 	});
 });

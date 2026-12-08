@@ -1,12 +1,15 @@
 import type { RuleSetConfig } from "@simulator-ikpa/ikpa-engine";
 import {
 	createRuleSetDraftFn,
+	deleteWorkdayFn,
 	getAdminRuleSetFn,
 	listAdminReminderPoliciesFn,
 	listAdminRuleSetsFn,
+	listAdminWorkdaysFn,
 	publishRuleSetFn,
 	retireRuleSetFn,
 	updateRuleSetDraftFn,
+	upsertWorkdayFn,
 } from "@/server/admin-policy";
 
 export interface AdminRuleSetRecord {
@@ -62,4 +65,16 @@ export async function retireRuleSet(ruleSetId: string) {
 
 export async function fetchAdminReminderPolicies() {
 	return listAdminReminderPoliciesFn();
+}
+
+export async function fetchAdminWorkdays(year: number) {
+	return listAdminWorkdaysFn({ data: { year } });
+}
+
+export async function saveWorkday(input: { date: string; isHoliday: boolean; description: string }) {
+	return upsertWorkdayFn({ data: input });
+}
+
+export async function removeWorkday(date: string) {
+	return deleteWorkdayFn({ data: { date } });
 }

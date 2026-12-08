@@ -15,11 +15,11 @@ import { getServerAuthSession } from "./auth-session.server";
 import {
 	getActiveReminderEvents,
 	getMockActiveReminderEvents,
-	getWorkdayCalendar,
 	type ActiveReminderEvent,
 	type ReminderDeliveryLogItem,
 	type ReminderRecipientItem,
 } from "./reminders/active-events.queries";
+import { loadWorkdayCalendar } from "./policy/workday.workflow";
 import {
 	resetReminderConfigToDefault,
 	upsertReminderConfig,
@@ -201,7 +201,7 @@ export const listOperatorRemindersFn = createServerFn({ method: "GET" })
 		const configs = await listReminderConfigs(db, access, targetOrgId, fy.id);
 
 		// 4. Calendar & Previews
-		const calendar = await getWorkdayCalendar(db, 2026);
+		const calendar = await loadWorkdayCalendar(db);
 		const previews = await Promise.all(
 			policies.map(async (p) => {
 				const cfg = configs.find((c) => c.reminderPolicyId === p.id);

@@ -5,7 +5,6 @@ import {
 	reminderPolicies,
 	spmLs,
 	upTupTransactions,
-	workdays,
 } from "@simulator-ikpa/db/schema";
 import {
 	addWorkdays,
@@ -15,6 +14,7 @@ import {
 	type WorkdayCalendar,
 } from "@simulator-ikpa/policy-reminder";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { loadWorkdayCalendar } from "../policy/workday.workflow";
 import { failIfProduction } from "../runtime-guards";
 
 export interface ActiveReminderEvent {
@@ -76,48 +76,6 @@ export interface ReminderDeliveryLogItem {
 	idempotencyKey: string;
 	errorMessage?: string | null;
 	payloadJson?: Record<string, string | number | boolean | null>;
-}
-
-const DEFAULT_CALENDAR: WorkdayCalendar = {
-	holidays: [
-		"2026-01-01",
-		"2026-01-16",
-		"2026-02-17",
-		"2026-03-20",
-		"2026-03-21",
-		"2026-04-03",
-		"2026-04-05",
-		"2026-05-01",
-		"2026-05-14",
-		"2026-05-27",
-		"2026-05-31",
-		"2026-06-01",
-		"2026-06-16",
-		"2026-08-17",
-		"2026-08-25",
-		"2026-12-25",
-	],
-	workdays: [],
-};
-
-export async function getWorkdayCalendar(
-	db: DbClient,
-	year = 2026,
-): Promise<WorkdayCalendar> {
-	try {
-		const rows = await db
-			.select()
-			.from(workdays)
-			.where(eq(workdays.year, year));
-		const holidays = rows.filter((r) => r.isHoliday).map((r) => r.date);
-		const customWorkdays = rows.filter((r) => !r.isHoliday).map((r) => r.date);
-		return {
-			holidays: holidays.length > 0 ? holidays : DEFAULT_CALENDAR.holidays,
-			workdays: customWorkdays,
-		};
-	} catch {
-		return DEFAULT_CALENDAR;
-	}
 }
 
 /** Today's date in WIB as YYYY-MM-DD. */
@@ -329,7 +287,7 @@ export async function getActiveReminderEvents(
 		return getMockActiveReminderEvents(today);
 	}
 
-	const calendar = await getWorkdayCalendar(db, 2026);
+	const calendar = await loadWorkdayCalendar(db);
 
 	try {
 		// 1. Tagihan SPM-LS (Penyelesaian Tagihan - 10%)

@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { assertAdminKppnScope } from "@simulator-ikpa/access-control";
 import { createDbClient } from "@simulator-ikpa/db";
 import { reminderPolicies, ruleSets } from "@simulator-ikpa/db/schema";
@@ -13,6 +13,12 @@ import {
 	retireRuleSet,
 	updateDraft,
 } from "./policy/rule-set.workflow";
+import {
+	deleteWorkday,
+	listWorkdays,
+	loadWorkdayCalendar,
+	upsertWorkday,
+} from "./policy/workday.workflow";
 import { POLICY_INDICATOR_LABELS } from "./reminders";
 import { failIfProduction } from "./runtime-guards";
 
@@ -199,4 +205,54 @@ export const listAdminReminderPoliciesFn = createServerFn({ method: "GET" })
 				};
 			}),
 		};
+	});
+
+export const listAdminWorkdaysFn = createServerFn({ method: "GET" })
+	.validator((data: { year: number }) => data)
+	.handler(async ({ data }) => {
+		const { db } = await requireAdminDb();
+		const [rows, calendar, policies] = await Promise.all([
+			listWorkdays(db, data.year),
+			loadWorkdayCalendar(db),
+			db
+				.select({ eventType: reminderPolicies.eventType, formula: reminderPolicies.deadlineFormula })
+				.from(reminderPolicies)
+				.where(
+					and(
+						eq(reminderPolicies.isActive, true),
+						inArray(reminderPolicies.eventType, ["spm_ls_contract_17d", "output_report_monthly"]),
+					),
+				),
+		]);
+		const formulaOf = (eventType: string) =>
+			(policies.find((p) => p.eventType === eventType)?.formula ?? null) as
+				| { type: string; workdays?: number }
+				| null;
+		return {
+			days: rows.map((r) => ({
+				date: r.date,
+				isHoliday: r.isHoliday,
+				description: r.description ?? "",
+				updatedAt: r.updatedAt.toISOString(),
+			})),
+			calendar,
+			invoiceFormula: formulaOf("spm_ls_contract_17d"),
+			outputFormula: formulaOf("output_report_monthly"),
+		};
+	});
+
+export const upsertWorkdayFn = createServerFn({ method: "POST" })
+	.validator((data: { date: string; isHoliday: boolean; description: string }) => data)
+	.handler(async ({ data }) => {
+		const { db, actorId } = await requireAdminDb();
+		await upsertWorkday(db, data, { actorId });
+		return { success: true };
+	});
+
+export const deleteWorkdayFn = createServerFn({ method: "POST" })
+	.validator((data: { date: string }) => data)
+	.handler(async ({ data }) => {
+		const { db, actorId } = await requireAdminDb();
+		await deleteWorkday(db, data.date, { actorId });
+		return { success: true };
 	});

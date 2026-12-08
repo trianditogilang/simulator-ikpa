@@ -178,7 +178,8 @@ export async function calculateAndPersistSnapshot(
 			.select()
 			.from(spmQ4)
 			.where(and(eq(spmQ4.fiscalYearId, fy.id), isNull(spmQ4.deletedAt))),
-		db.select().from(workdays).where(eq(workdays.year, fy.year)),
+		// Semua tahun: tenggat Desember bisa jatuh di Januari (UAT-08).
+		db.select().from(workdays),
 		db
 			.select()
 			.from(assessmentExclusionPolicies)
