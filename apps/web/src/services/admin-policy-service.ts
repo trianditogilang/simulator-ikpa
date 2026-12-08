@@ -1,9 +1,12 @@
+import type { RuleSetConfig } from "@simulator-ikpa/ikpa-engine";
 import {
 	createRuleSetDraftFn,
+	getAdminRuleSetFn,
 	listAdminReminderPoliciesFn,
 	listAdminRuleSetsFn,
 	publishRuleSetFn,
 	retireRuleSetFn,
+	updateRuleSetDraftFn,
 } from "@/server/admin-policy";
 
 export interface AdminRuleSetRecord {
@@ -30,9 +33,23 @@ export async function createRuleSet(input: {
 	version: string;
 	sourceRegulation: string;
 	changeNotes: string;
-	configJson: unknown;
+	effectiveFrom: string;
 }) {
 	return createRuleSetDraftFn({ data: input });
+}
+
+export async function fetchAdminRuleSet(ruleSetId: string) {
+	return getAdminRuleSetFn({ data: { ruleSetId } });
+}
+
+export async function saveRuleSetDraft(input: {
+	ruleSetId: string;
+	sourceRegulation: string;
+	changeNotes: string;
+	effectiveFrom: string;
+	configJson: RuleSetConfig;
+}) {
+	return updateRuleSetDraftFn({ data: input });
 }
 
 export async function publishRuleSet(ruleSetId: string) {

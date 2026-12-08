@@ -14,6 +14,7 @@ import {
 	notificationDeliveries,
 	organizations,
 	reminderPolicies,
+	ruleSets,
 	users,
 	userAccesses,
 } from "@simulator-ikpa/db/schema";
@@ -309,6 +310,41 @@ describe("F13-02 tenant isolation integration", () => {
 			.from(auditLogs)
 			.where(eq(auditLogs.orgId, state.peerOrgId));
 		expect(Number(after[0]?.total ?? 0)).toBe(Number(before[0]?.total ?? 0));
+	});
+
+	it("refuses to bind the operator fiscal year to a draft rule set (UAT-06)", async () => {
+		const st = requireState();
+		const [draft] = await db
+			.insert(ruleSets)
+			.values({
+				year: 2026,
+				version: `F13-02-draft-${randomUUID().slice(0, 8)}`,
+				effectiveFrom: new Date("2026-01-01T00:00:00Z"),
+				status: "draft",
+				sourceRegulation: "F13-02",
+				changeNotes: "F13-02",
+				configJson: {},
+			})
+			.returning({ id: ruleSets.id });
+		try {
+			await expect(
+				upsertFiscalYear(
+					db,
+					st.operatorAccess,
+					st.orgId,
+					{ year: 2026, activeRuleSetId: draft.id },
+					{ actorId: st.operatorAccess.userId, requestId: "f13-02-integration" },
+				),
+			).rejects.toThrow(/published/);
+			const [fy] = await db
+				.select({ activeRuleSetId: fiscalYears.activeRuleSetId })
+				.from(fiscalYears)
+				.where(eq(fiscalYears.id, st.fiscalYearId))
+				.limit(1);
+			expect(fy?.activeRuleSetId).toBe(st.activeRuleSetId);
+		} finally {
+			await db.delete(ruleSets).where(eq(ruleSets.id, draft.id));
+		}
 	});
 
 	it("keeps admin aggregates, organization detail, and snapshots in KPPN scope", async () => {

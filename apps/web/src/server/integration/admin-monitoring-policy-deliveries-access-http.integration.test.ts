@@ -61,6 +61,7 @@ const peerAssignmentUserEmail = `peer-assignment-${fixtureTag}@example.invalid`;
 const ownAssignmentUserName = `F13-02 own assignment ${fixtureTag}`;
 const ownAssignmentUserEmail = `own-assignment-${fixtureTag}@example.invalid`;
 const policyVersion = `F13-02-${fixtureTag}`;
+const newPolicyVersion = `F13-02-${fixtureTag}-b`;
 const policySourceMarker = `F13-02 policy source ${fixtureTag}`;
 const policyNotesMarker = `F13-02 policy notes ${fixtureTag}`;
 const deniedPattern =
@@ -91,6 +92,11 @@ let peerAssignmentUserId = "";
 let ownAssignmentUserId = "";
 let ownAssignedAccessId = "";
 let draftRuleSetId = "";
+let newRuleSetId = "";
+let fy2027Id = "";
+let sim2027Id = "";
+let snap2027Id = "";
+let delivery2027Id = "";
 
 async function findServerFnId(
 	sourcePath: string,
@@ -444,9 +450,15 @@ afterAll(async () => {
 			await db.delete(users).where(eq(users.id, userId));
 		}
 	}
-	if (draftRuleSetId) {
-		await db.delete(auditLogs).where(eq(auditLogs.entityId, draftRuleSetId));
-		await db.delete(ruleSets).where(eq(ruleSets.id, draftRuleSetId));
+	if (delivery2027Id) await db.delete(notificationDeliveries).where(eq(notificationDeliveries.id, delivery2027Id));
+	if (snap2027Id) await db.delete(scoreSnapshots).where(eq(scoreSnapshots.id, snap2027Id));
+	if (sim2027Id) await db.delete(simulations).where(eq(simulations.id, sim2027Id));
+	if (fy2027Id) await db.delete(fiscalYears).where(eq(fiscalYears.id, fy2027Id));
+	for (const ruleSetId of [newRuleSetId, draftRuleSetId]) {
+		if (ruleSetId) {
+			await db.delete(auditLogs).where(eq(auditLogs.entityId, ruleSetId));
+			await db.delete(ruleSets).where(eq(ruleSets.id, ruleSetId));
+		}
 	}
 	if (ownDeliveryId) {
 		await db
@@ -651,6 +663,7 @@ describe("F13-02 Admin authenticated HTTP boundary", () => {
 			version: policyVersion,
 			sourceRegulation: policySourceMarker,
 			changeNotes: policyNotesMarker,
+			effectiveFrom: "2027-01-01",
 			configJson: activeRuleSetConfig,
 		};
 		const deniedCreate = await callServerFn({
@@ -719,7 +732,7 @@ describe("F13-02 Admin authenticated HTTP boundary", () => {
 		expect(afterPublish?.status).toBe("published");
 	});
 
-	it("retireRuleSetFn rejects the Operator and retires only the Admin draft", async () => {
+	it("retireRuleSetFn rejects the Operator and refuses to retire the only published version", async () => {
 		if (!draftRuleSetId) throw new Error("Policy draft fixture was not created.");
 		const id = await findServerFnId(
 			"/src/server/admin-policy.ts",
@@ -731,27 +744,144 @@ describe("F13-02 Admin authenticated HTTP boundary", () => {
 			data: { ruleSetId: draftRuleSetId },
 		});
 		expectDenied(denied, [draftRuleSetId, policyVersion, policySourceMarker, ...peerForbiddenValues()]);
+
+		const refused = await callServerFn({
+			id,
+			method: "POST",
+			data: { ruleSetId: draftRuleSetId },
+			authToken: adminSessionToken,
+		});
+		expect(refused.body).toMatch(/satu-satunya/);
 		const [stillPublished] = await db
 			.select({ status: ruleSets.status })
 			.from(ruleSets)
 			.where(eq(ruleSets.id, draftRuleSetId))
 			.limit(1);
 		expect(stillPublished?.status).toBe("published");
+	});
 
-		const retired = await callServerFn({
-			id,
+	it("publishing a new version retires the old one, moves fiscal years and keeps snapshots (V2-AC-17/20)", async () => {
+		if (!draftRuleSetId) throw new Error("Policy draft fixture was not created.");
+		const oldId = draftRuleSetId;
+		// A 2027 fiscal year, snapshot and scheduled delivery on the published 2027 version.
+		const [fy] = await db
+			.insert(fiscalYears)
+			.values({ orgId: peerOrgId, year: 2027, activeRuleSetId: oldId })
+			.returning({ id: fiscalYears.id });
+		fy2027Id = fy.id;
+		const [sim] = await db
+			.insert(simulations)
+			.values({ fiscalYearId: fy2027Id, name: `F13-02 2027 ${fixtureTag}`, type: "actual", targetScore: "90.00", createdBy: adminUserId })
+			.returning({ id: simulations.id });
+		sim2027Id = sim.id;
+		const [snap] = await db
+			.insert(scoreSnapshots)
+			.values({
+				simulationId: sim2027Id,
+				periodEnd: "2027-01-31",
+				totalScore: "90.0000",
+				breakdownJson: { indicators: [] },
+				ruleSetVersion: policyVersion,
+				ruleSetId: oldId,
+				inputHash: `f13-02-2027-${fixtureTag}`,
+				createdBy: adminUserId,
+			})
+			.returning({ id: scoreSnapshots.id });
+		snap2027Id = snap.id;
+		const [delivery] = await db
+			.insert(notificationDeliveries)
+			.values({
+				orgId: peerOrgId,
+				reminderPolicyId,
+				ruleSetVersion: policyVersion,
+				entityType: `f13-02-2027-${fixtureTag}`,
+				scheduledFor: new Date("2027-02-01T08:00:00.000Z"),
+				status: "scheduled",
+				attemptCount: 0,
+				idempotencyKey: `f13-02-2027-delivery-${fixtureTag}`,
+				payloadJson: {},
+			})
+			.returning({ id: notificationDeliveries.id });
+		delivery2027Id = delivery.id;
+
+		const createId = await findServerFnId("/src/server/admin-policy.ts", "createRuleSetDraftFn");
+		const updateId = await findServerFnId("/src/server/admin-policy.ts", "updateRuleSetDraftFn");
+		const getId = await findServerFnId("/src/server/admin-policy.ts", "getAdminRuleSetFn");
+		const publishId = await findServerFnId("/src/server/admin-policy.ts", "publishRuleSetFn");
+
+		// New version without a config copies the published 2027 version.
+		const created = await callServerFn({
+			id: createId,
 			method: "POST",
-			data: { ruleSetId: draftRuleSetId },
+			data: { year: 2027, version: newPolicyVersion, sourceRegulation: policySourceMarker, changeNotes: policyNotesMarker, effectiveFrom: "2027-07-01" },
 			authToken: adminSessionToken,
 		});
-		expect(retired.status).toBe(200);
-		expectBodyContains(retired.body, draftRuleSetId);
-		const [afterRetire] = await db
-			.select({ status: ruleSets.status })
+		expect(created.status).toBe(200);
+		const [newDraft] = await db
+			.select({ id: ruleSets.id, configJson: ruleSets.configJson, effectiveFrom: ruleSets.effectiveFrom })
 			.from(ruleSets)
-			.where(eq(ruleSets.id, draftRuleSetId))
+			.where(and(eq(ruleSets.year, 2027), eq(ruleSets.version, newPolicyVersion)))
 			.limit(1);
-		expect(afterRetire?.status).toBe("retired");
+		newRuleSetId = newDraft?.id ?? "";
+		expect(newDraft?.configJson).toEqual(activeRuleSetConfig);
+		expect(newDraft?.effectiveFrom.toISOString().slice(0, 10)).toBe("2027-07-01");
+
+		const detail = await callServerFn({ id: getId, method: "GET", data: { ruleSetId: newRuleSetId }, authToken: adminSessionToken });
+		expect(detail.status).toBe(200);
+		expectBodyContains(detail.body, policyVersion);
+
+		const config = activeRuleSetConfig as { weights: Record<string, string> };
+		const invalid = { ...config, weights: { ...config.weights, output_achievement: "23" } };
+		const updateData = { ruleSetId: newRuleSetId, sourceRegulation: policySourceMarker, changeNotes: policyNotesMarker, effectiveFrom: "2027-07-01" };
+
+		const deniedUpdate = await callServerFn({ id: updateId, method: "POST", data: { ...updateData, configJson: invalid } });
+		expectDenied(deniedUpdate, [newRuleSetId, policySourceMarker, ...peerForbiddenValues()]);
+
+		// A half-finished draft (weights 98) can be saved but not published.
+		const savedInvalid = await callServerFn({ id: updateId, method: "POST", data: { ...updateData, configJson: invalid }, authToken: adminSessionToken });
+		expect(savedInvalid.status).toBe(200);
+		const blocked = await callServerFn({ id: publishId, method: "POST", data: { ruleSetId: newRuleSetId }, authToken: adminSessionToken });
+		expect(blocked.body).toMatch(/Invariant/);
+
+		const valid = {
+			...config,
+			weights: { ...config.weights, output_achievement: "30", budget_absorption: "15" },
+		};
+		const saved = await callServerFn({ id: updateId, method: "POST", data: { ...updateData, configJson: valid }, authToken: adminSessionToken });
+		expect(saved.status).toBe(200);
+		const published = await callServerFn({ id: publishId, method: "POST", data: { ruleSetId: newRuleSetId }, authToken: adminSessionToken });
+		expect(published.status).toBe(200);
+		expectBodyContains(published.body, newRuleSetId);
+
+		const statuses = await db
+			.select({ id: ruleSets.id, status: ruleSets.status })
+			.from(ruleSets)
+			.where(eq(ruleSets.year, 2027));
+		expect(statuses.find((r) => r.id === oldId)?.status).toBe("retired");
+		expect(statuses.find((r) => r.id === newRuleSetId)?.status).toBe("published");
+
+		const [movedFy] = await db
+			.select({ activeRuleSetId: fiscalYears.activeRuleSetId })
+			.from(fiscalYears)
+			.where(eq(fiscalYears.id, fy2027Id));
+		expect(movedFy?.activeRuleSetId).toBe(newRuleSetId);
+		const [keptSnapshot] = await db
+			.select({ ruleSetId: scoreSnapshots.ruleSetId, ruleSetVersion: scoreSnapshots.ruleSetVersion })
+			.from(scoreSnapshots)
+			.where(eq(scoreSnapshots.id, snap2027Id));
+		expect(keptSnapshot).toEqual({ ruleSetId: oldId, ruleSetVersion: policyVersion });
+		const [skipped] = await db
+			.select({ status: notificationDeliveries.status, errorMessage: notificationDeliveries.errorMessage })
+			.from(notificationDeliveries)
+			.where(eq(notificationDeliveries.id, delivery2027Id));
+		expect(skipped).toEqual({ status: "skipped", errorMessage: "RULE_SET_SUPERSEDED" });
+
+		// The 2026 fixtures are untouched.
+		const [fy2026] = await db
+			.select({ activeRuleSetId: fiscalYears.activeRuleSetId })
+			.from(fiscalYears)
+			.where(eq(fiscalYears.id, peerFiscalYearId));
+		expect(fy2026?.activeRuleSetId).toBe(activeRuleSetId);
 	});
 
 	it("listAdminDeliveriesFn excludes deliveries outside the Admin scope", async () => {

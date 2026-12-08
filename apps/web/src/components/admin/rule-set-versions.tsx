@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
 import type { AdminRuleSetRecord } from "@/services/admin-policy-service";
 import { formatDate } from "@/lib/format";
@@ -35,7 +36,8 @@ export function RuleSetVersions({ ruleSets }: { ruleSets: AdminRuleSetRecord[] }
 							<th className="px-3 py-3">Berlaku Sejak</th>
 							<th className="px-3 py-3">Sumber Regulasi</th>
 							<th className="px-3 py-3">Catatan Perubahan</th>
-							<th className="py-3 pl-2 pr-4">Dipublikasikan / Diarsipkan</th>
+							<th className="px-3 py-3">Dipublikasikan / Diarsipkan</th>
+							<th className="py-3 pl-2 pr-4" />
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-border/60">
@@ -63,12 +65,21 @@ export function RuleSetVersions({ ruleSets }: { ruleSets: AdminRuleSetRecord[] }
 								</td>
 								<td className="px-3 py-3 text-muted-foreground">{rs.sourceRegulation}</td>
 								<td className="px-3 py-3 text-muted-foreground">{rs.changeNotes || "—"}</td>
-								<td className="py-3 pl-2 pr-4 text-muted-foreground">
+								<td className="px-3 py-3 text-muted-foreground">
 									{rs.retiredAt
 										? `Diarsipkan ${formatDate(rs.retiredAt)}`
 										: rs.publishedAt
 											? formatDate(rs.publishedAt)
 											: "Belum dipublikasikan"}
+								</td>
+								<td className="py-3 pl-2 pr-4">
+									<Link
+										to="/admin-kppn/policy/rule-sets/$ruleSetId"
+										params={{ ruleSetId: rs.id }}
+										className="font-semibold text-primary hover:underline"
+									>
+										{rs.status === "draft" ? "Edit" : "Lihat"}
+									</Link>
 								</td>
 							</tr>
 						))}
