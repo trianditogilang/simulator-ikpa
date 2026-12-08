@@ -15,7 +15,10 @@ describe("sendMail demo guard (DEMO-01)", () => {
 
 		await sendMail({ to: ["DEMO-X@Demo.Invalid", "op@example.test"], subject: "s", text: "t" });
 		expect(transportSend).toHaveBeenCalledWith(
-			expect.objectContaining({ to: ["op@example.test"] }),
+			expect.objectContaining({
+				from: { name: "Simulator IKPA", address: "notifikasi@example.test" },
+				to: ["op@example.test"],
+			}),
 		);
 	});
 });

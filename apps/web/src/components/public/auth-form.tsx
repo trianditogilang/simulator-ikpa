@@ -356,6 +356,10 @@ export function AuthForm({ initialMode = "sign-in", redirectTo }: AuthFormProps)
 					Kami mengirim kode 6 digit ke <strong>{email.trim()}</strong>{" "}
 					{otpHint[otpStep]}. Kode berlaku 10 menit.
 				</p>
+				<p className="text-xs leading-relaxed text-muted-foreground">
+					Tidak ada di Kotak Masuk? Periksa folder Spam atau Promosi, lalu tandai
+					&ldquo;Bukan spam&rdquo; agar email berikutnya masuk Kotak Masuk.
+				</p>
 				<div className="space-y-1.5">
 					<label className={labelClass} htmlFor="auth-otp">
 						Kode verifikasi

@@ -53,7 +53,12 @@ export async function sendMail(mail: OutgoingMail): Promise<string> {
 	if (!from) throw new MailerError("SMTP_NOT_CONFIGURED");
 
 	try {
-		const info = await getTransporter().sendMail({ from, ...mail, to });
+		// Nama tampilan membantu penerima mengenali email (UAT-17).
+		const info = await getTransporter().sendMail({
+			from: { name: "Simulator IKPA", address: from },
+			...mail,
+			to,
+		});
 		return String(info.messageId ?? "");
 	} catch (error) {
 		if (error instanceof MailerError) throw error;

@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { toJSONAsync } from "seroval";
+import {
+	grantAdminAccess,
+	hardDeleteUser,
+	LastAdminRevocationError,
+	revokeAccess,
+	toggleAccessActive,
+} from "@simulator-ikpa/access-control";
 import { createDbClient } from "@simulator-ikpa/db";
 import {
 	auditLogs,
@@ -99,6 +106,8 @@ let sim2027Id = "";
 let snap2027Id = "";
 let delivery2027Id = "";
 const workdayTestYear = 2031;
+const acUserIds: string[] = [];
+const acAccessIds: string[] = [];
 
 async function findServerFnId(
 	sourcePath: string,
@@ -450,7 +459,10 @@ afterAll(async () => {
 	if (peerAccessId) {
 		await db.delete(userAccesses).where(eq(userAccesses.id, peerAccessId));
 	}
-	for (const userId of [peerAssignmentUserId, ownAssignmentUserId, peerUserId]) {
+	for (const accessId of acAccessIds) {
+		await db.delete(auditLogs).where(eq(auditLogs.entityId, accessId));
+	}
+	for (const userId of [peerAssignmentUserId, ownAssignmentUserId, peerUserId, ...acUserIds]) {
 		if (userId) {
 			await db.delete(userAccesses).where(eq(userAccesses.userId, userId));
 			await db.delete(users).where(eq(users.id, userId));
@@ -1116,5 +1128,47 @@ describe("F13-02 Admin authenticated HTTP boundary", () => {
 			.from(auditLogs)
 			.where(and(eq(auditLogs.entityId, holidayId), eq(auditLogs.action, "delete_workday")));
 		expect(deletes).toHaveLength(1);
+	});
+
+	it("equal Admins can remove each other but never the last active Admin (V2-AC-07)", async () => {
+		const hardDeleteId = await findServerFnId("/src/server/admin-access.ts", "hardDeleteUserFn");
+		const [secondAdmin, soleAdmin] = await db
+			.insert(users)
+			.values([
+				{ email: `second-admin-${fixtureTag}@example.invalid`, name: `F13-02 second admin ${fixtureTag}` },
+				{ email: `sole-admin-${fixtureTag}@example.invalid`, name: `F13-02 sole admin ${fixtureTag}` },
+			])
+			.returning({ id: users.id });
+		acUserIds.push(secondAdmin.id, soleAdmin.id);
+		const meta = { actorUserId: adminUserId };
+		const secondAccess = await grantAdminAccess(db, { ...meta, targetUserId: secondAdmin.id, kppnScopeId: adminScopeId });
+		const soleAccess = await grantAdminAccess(db, { ...meta, targetUserId: soleAdmin.id, kppnScopeId: peerScopeId });
+		acAccessIds.push(secondAccess.id, soleAccess.id);
+
+		// Same scope, same role: the second Admin is a peer of the session Admin.
+		expect(secondAccess).toMatchObject({ accessType: "admin_kppn", kppnScopeId: adminScopeId, active: true });
+		expect(secondAccess.adminSlot).not.toBeNull();
+
+		// The session Admin cannot delete itself.
+		const self = await callServerFn({ id: hardDeleteId, method: "POST", data: { userId: adminUserId }, authToken: adminSessionToken });
+		expectBodyContains(self.body, "Tidak dapat menghapus akun sendiri");
+		const [stillThere] = await db.select({ id: users.id }).from(users).where(eq(users.id, adminUserId));
+		expect(stillThere).toBeDefined();
+
+		// The sole active Admin of a scope is protected on every removal path, against the real database.
+		await expect(hardDeleteUser(db, { ...meta, targetUserId: soleAdmin.id })).rejects.toThrow(LastAdminRevocationError);
+		await expect(revokeAccess(db, { ...meta, userAccessId: soleAccess.id })).rejects.toThrow(LastAdminRevocationError);
+		await expect(toggleAccessActive(db, { ...meta, userAccessId: soleAccess.id, active: false })).rejects.toThrow(
+			LastAdminRevocationError,
+		);
+		const [soleAfter] = await db.select({ active: userAccesses.active }).from(userAccesses).where(eq(userAccesses.id, soleAccess.id));
+		expect(soleAfter?.active).toBe(true);
+
+		// With two active Admins in the scope, one may remove the other through the HTTP boundary.
+		const removed = await callServerFn({ id: hardDeleteId, method: "POST", data: { userId: secondAdmin.id }, authToken: adminSessionToken });
+		expect(removed.status).toBe(200);
+		expectBodyContains(removed.body, "Admin KPPN terakhir", false);
+		const [secondAfter] = await db.select({ id: users.id }).from(users).where(eq(users.id, secondAdmin.id));
+		expect(secondAfter).toBeUndefined();
 	});
 });
