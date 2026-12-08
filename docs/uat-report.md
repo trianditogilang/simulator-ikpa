@@ -1,7 +1,7 @@
 # UAT Report — Revisi v2
 
 **Status:** `In Progress / NO-GO` (F13-13, dimulai 2026-12-07)
-**Environment:** production VPS `https://simulator.ikpa.web.id` (putaran 1 `fb815a9`; putaran 2 `5e6b1d2` dan hotfix `9f38d50`), browser bawaan Claude desktop. Operator diuji memakai sandbox "Coba Demo" (`DEMO-A8F9F4F5`, terhapus otomatis 24 jam); Admin memakai akun Admin KPPN Malang yang masuk sendiri oleh pemilik. Tidak ada data satker asli yang diubah.
+**Environment:** production VPS `https://simulator.ikpa.web.id` (putaran 1 `fb815a9`; putaran 2 `5e6b1d2`, hotfix `9f38d50`, `0774864`, `3d267c6`), browser bawaan Claude desktop. Operator diuji memakai sandbox "Coba Demo" (`DEMO-A8F9F4F5`, terhapus otomatis 24 jam); Admin memakai akun Admin KPPN Malang yang masuk sendiri oleh pemilik. Tidak ada data satker asli yang diubah.
 **Contract:** [Acceptance Criteria Revisi v2](revisi-v2/ACCEPTANCE-CRITERIA.md)
 **Bukti pendukung non-VPS:** integration `run-f13-02-integration.mjs` 109 lulus + 2 skip pada DB uji lokal terisolasi (2026-12-07, termasuk perbaikan UAT-01..03, 05, 06, 07); web unit 25 file/149 test; build; unit/golden test workspace.
 
@@ -18,7 +18,7 @@ Bukti stack lama (Vercel/Neon/Clerk, 2026-09) tidak lagi dipakai sebagai bukti U
 | V2-AC-05 | Pass (integration) | Sandbox tidak dapat membaca/menulis satker asli (`demo-sandbox-http`), isolasi F13-02 109 lulus; satker demo tidak tampil di Admin VPS |
 | V2-AC-06 | Pass | Detail satker 411782 read-only (0 input/tombol), hanya satker KPPN Malang |
 | V2-AC-07 | Partial | 2 Admin aktif, hapus akun sendiri nonaktif, pesan minimal 1 Admin aktif; siklus cabut/pulihkan tidak dijalankan di VPS |
-| V2-AC-08 | **Fail** | UAT-04 diperbaiki (VPS `0774864`: pagu negatif ditolak); masih gagal karena UAT-16 (RPD/realisasi/KKP/RVRO menerima negatif). Import 404 sesuai keputusan |
+| V2-AC-08 | Pass (`3d267c6`) | Pagu negatif ditolak dengan pesan di dalam dialog (UAT-04); input angka membuang tanda minus; validasi server + CHECK database ≥ 0 untuk pagu, RPD, realisasi, KKP, RVRO (UAT-16). Import 404 sesuai keputusan |
 | V2-AC-09 | Pass | 8 baris (7 berbobot + pengurang Dispensasi) dengan bobot dan Rule Set 2026.1 |
 | V2-AC-10 | Pass (unit) | Golden/boundary test workspace lulus; tidak bergantung VPS |
 | V2-AC-11 | Pass | What-if Revisi DIPA menampilkan Skor Simulasi; Aktual tetap 0 objek / 100,00 |
@@ -54,11 +54,11 @@ Bukti stack lama (Vercel/Neon/Clerk, 2026-09) tidak lagi dipakai sebagai bukti U
 | UAT-12 | Low | Reminder Center menulis "Pengiriman email belum aktif" padahal SMTP aktif | Terbuka |
 | UAT-13 | Low | Nama file ekspor mengulang tahun (`…-2026-2026-12-07.xlsx`) | Terbuka |
 | UAT-14 | Low | Detail Admin: Dispensasi SPM pengurang 0,00 berlabel "Kritis" | Terbuka |
-| UAT-16 | Medium | TSD juga mewajibkan >= 0 untuk `rpd_lines.amount`, `realizations.amount`, `kkp_usages.amount`, `output_reports.rvro`, tetapi validasi RPD/realisasi/UP-TUP masih menerima `-` dan tidak ada CHECK constraint di database | Diperbaiki lokal: validasi server RPD/realisasi/KKP/RVRO ≥ 0; migration `0010_non_negative_amounts` menambah CHECK ≥ 0 (NOT VALID) untuk ke-6 kolom TSD termasuk pagu; input angka bersama menolak tanda minus; pesan error tampil di dalam dialog Deviasi/UP-TUP/Kontrak/Dispensasi; regression integration. Belum deploy |
+| UAT-16 | Medium | TSD juga mewajibkan >= 0 untuk `rpd_lines.amount`, `realizations.amount`, `kkp_usages.amount`, `output_reports.rvro`, tetapi validasi RPD/realisasi/UP-TUP masih menerima `-` dan tidak ada CHECK constraint di database | Diperbaiki lokal: validasi server RPD/realisasi/KKP/RVRO ≥ 0; migration `0010_non_negative_amounts` menambah CHECK ≥ 0 (NOT VALID) untuk ke-6 kolom TSD termasuk pagu; input angka bersama menolak tanda minus; pesan error tampil di dalam dialog Deviasi/UP-TUP/Kontrak/Dispensasi; regression integration. **VPS `3d267c6`**: "-5000" diketik menjadi "5.000", halaman Deviasi/UP-TUP/Kontrak/Dispensasi/Output/Reminder 200; jumlah constraint di VPS belum dicek langsung |
 | UAT-15 | High | Event reminder Capaian Output, UP/TUP GUP, Dispensasi SPM, Revisi DIPA di jalur database adalah data tetap prototipe (dipatok 2026-09-08, sisa hari tertulis di kode). Dengan tanggal hari ini, tenggat Agustus melempar `end before start invalid` → Reminder Center 500 untuk semua satker di VPS `5e6b1d2`. Integration tidak menangkap karena NODE_ENV=test jatuh ke mock | Hotfix `9f38d50` (keputusan pemilik), **terverifikasi VPS**: event tetap dihapus, assertion integration menolak id `-mock`. Membangun event Output/GUP/Dispensasi/Revisi DIPA dari data satker: terbuka |
 
 ## Release decision
 
-`NO-GO`: V2-AC-08, 17, 19 gagal; V2-AC-20 terblokir; V2-AC-03 belum dijalankan;
-V2-AC-07 dan 23 parsial. Owner defect: pemilik/agent per keputusan cakupan
+`NO-GO`: V2-AC-17 dan 19 gagal (UAT-06, UAT-15); V2-AC-20 terblokir; V2-AC-03
+belum dijalankan; V2-AC-07 dan 23 parsial. Owner defect: pemilik/agent per keputusan cakupan
 perbaikan berikutnya.
