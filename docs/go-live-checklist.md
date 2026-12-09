@@ -61,8 +61,9 @@ butir dan 4 gate tambahan masih terbuka (lihat di bawah).
 
 1. Ulang E2E Operator/Admin, integration, dan smoke pada commit rilis (UI
    berubah selama UAT putaran 2).
-2. `VALIDATE CONSTRAINT` enam `*_non_negative` (migration 0010) setelah VPS
-   terbukti tanpa nilai negatif.
+2. `VALIDATE CONSTRAINT` enam `*_non_negative` (migration 0010): VPS terbukti
+   tanpa nilai negatif 2026-12-09; migration `0012_validate_non_negative_amounts`
+   siap, tersisa deploy dan cek `convalidated` di VPS.
 3. Ukur ulang performa di VPS (F13-07 diukur di Neon; DEVLOG Session 290 meminta
    production-load/`EXPLAIN ANALYZE` sebelum GO).
 4. Admin melengkapi libur/cuti bersama 2026–2027 sesuai SKB, dan data uji UAT
