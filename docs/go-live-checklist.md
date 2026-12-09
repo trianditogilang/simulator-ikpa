@@ -1,6 +1,6 @@
 # Go-live Checklist — Simulator IKPA
 
-**Current decision:** `NO-GO` — audit 2026-12-09: 8 dari 13 butir terbukti; 5
+**Current decision:** `NO-GO` — audit 2026-12-09: 9 dari 13 butir terbukti; 4
 butir dan 4 gate tambahan masih terbuka (lihat di bawah).
 
 - [x] Contract v2 and 24 V2-AC indexed.
@@ -29,14 +29,14 @@ butir dan 4 gate tambahan masih terbuka (lihat di bawah).
       Runner F13-03 2/2 di stack ADR-008: tanpa secret ditolak, satu delivery
       tiba di Mailpit, replay mengirim 0 (Session 328); policy aktif dipakai
       Reminder Center (UAT-15, AC-19 Pass).
-- [ ] CI quality gate runs on a remote pull request without skipped steps.
+- [x] CI quality gate runs on a remote pull request without skipped steps.
       **Gagal sejak 2026-12-06** (`b50254d`; terakhir hijau `5f55e8c`,
       2026-11-29). Langkah "Dependency audit" (`--omit=dev --audit-level=high`)
       menemukan 3 high: `ws` 8.21.3 (fix non-breaking), `unzipper` 0.10.14 dan
       `exceljs` 4.4.0 (fix npm = downgrade breaking). Akibatnya Production build
       dan E2E smoke di CI dilewati. Diperbaiki lokal 2026-12-09 (`ws` 8.23.1,
-      `unzipper` 0.12.5 lewat `overrides`; audit high exit 0) — dicentang setelah
-      Quality Gate hijau pada commit perbaikan.
+      `unzipper` 0.12.5 lewat `overrides`; audit high exit 0); Quality Gate `48203560524` pada
+      `2bd9677` hijau di semua langkah, termasuk Production build dan E2E smoke.
 - [x] VPS staging deployment, reverse-proxy/firewall rules, and backup restore
       are verified (F13-09, F13-10).
       Production `https://simulator.ikpa.web.id` (Session 329): TLS, UFW
