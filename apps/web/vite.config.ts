@@ -15,6 +15,9 @@ const config = defineConfig(({ command }) => {
 
 	return {
 		resolve: { tsconfigPaths: true },
+		// unzipper (via exceljs) requires the AWS SDK only inside its S3 reader,
+		// which this app never calls; nothing installs or loads it.
+		build: { rolldownOptions: { external: ["@aws-sdk/client-s3"] } },
 		plugins: [
 			devtools(),
 			tailwindcss(),
