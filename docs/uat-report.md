@@ -62,7 +62,7 @@ Bukti stack lama (Vercel/Neon/Clerk, 2026-09) tidak lagi dipakai sebagai bukti U
 
 `GO` (2026-12-08): 24 V2-AC Pass; UAT-17 terverifikasi VPS `d271c74`. Residual yang tidak
 menahan GO: OTP Gmail masih dapat masuk Spam (UAT-17); `VALIDATE CONSTRAINT` enam
-`*_non_negative` (migration 0010) setelah 2026-12-09; event Dispensasi SPM/Revisi DIPA
+`*_non_negative` (migration 0010; selesai 2026-12-09 lewat migration 0012, VPS `23fd00b`); event Dispensasi SPM/Revisi DIPA
 (UAT-15, di luar AC-19); libur/cuti bersama 2026–2027 dilengkapi Admin (UAT-08); konflik
 `hardDeleteUser` tanpa audit vs FSD butir 24 diputuskan pemilik (audit sebelum hapus, migration 0011, VPS `c0415b3`). Go-live regulasi
 dan data tetap di F13-14.
