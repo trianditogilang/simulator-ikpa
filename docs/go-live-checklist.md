@@ -62,11 +62,12 @@ butir dan 1 gate tambahan masih terbuka (lihat di bawah).
 ## Gate tambahan sebelum `GO`
 
 1. Ulang E2E Operator/Admin, integration, dan smoke pada commit rilis (UI
-   berubah selama UAT putaran 2). Kode app `2a3ffc9` 2026-12-09 (DEVLOG Session
-   337): typecheck, unit, lint, build lulus; integration 115 + 2 skip; E2E
-   Operator 12/12, Admin 12/12 setelah assertion usang "Rule Set Aktif Nasional"
-   disamakan dengan UI UAT (`5e6b1d2`), smoke 2/2 — terhadap build produksi di
-   DB uji terpisah. **Selesai.** Ulang bila kode app berubah sebelum rilis.
+   berubah selama UAT putaran 2). 2026-12-09 (DEVLOG Session 337), diulang
+   setelah perbaikan detail satker di luar KPPN (500 → "tidak ditemukan"):
+   typecheck, unit, lint, build lulus; integration 115 + 2 skip; E2E Operator
+   12/12, Admin 12/12, smoke 2/2 terhadap build produksi di DB uji terpisah, log
+   app 0 error. **Selesai** untuk kode app commit perbaikan itu; ulang bila kode
+   app berubah lagi sebelum rilis.
 2. `VALIDATE CONSTRAINT` enam `*_non_negative` (migration 0010): VPS terbukti
    tanpa nilai negatif 2026-12-09; migration `0012_validate_non_negative_amounts`
    di-deploy VPS `23fd00b`, keenam constraint `convalidated = t`. **Selesai.**

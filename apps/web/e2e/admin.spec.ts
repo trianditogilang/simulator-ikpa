@@ -117,10 +117,9 @@ test.describe("F13-05 authenticated Admin KPPN", () => {
 			.waitForLoadState("networkidle", { timeout: 15_000 })
 			.catch(() => undefined);
 		const peerBody = await adminPage.locator("body").textContent();
-		const peerDenied =
-			(peerResponse?.status() ?? 0) >= 400 ||
-			/di luar|tidak ditemukan|forbidden|unauthorized|error/i.test(peerBody ?? "");
-		expect(peerDenied).toBe(true);
+		// Denied like a missing satker: the page's own message, not a 500.
+		expect(peerResponse?.status()).toBe(200);
+		expect(peerBody ?? "").toContain("Satker tidak ditemukan atau di luar lingkup KPPN Anda.");
 		expect(peerBody ?? "").not.toContain(peerOrgId);
 		expect(peerBody ?? "").not.toContain(peerMarker);
 	});

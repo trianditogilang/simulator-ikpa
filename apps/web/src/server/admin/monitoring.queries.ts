@@ -1,4 +1,4 @@
-import { assertAdminKppnScope } from "@simulator-ikpa/access-control";
+import { assertAdminKppnScope, ForbiddenError } from "@simulator-ikpa/access-control";
 import type { AccessResolution } from "@simulator-ikpa/contracts";
 import type { DbClient } from "@simulator-ikpa/db";
 import {
@@ -125,9 +125,8 @@ export async function getOrganizationDetailForAdmin(
 		.from(organizations)
 		.where(eq(organizations.id, orgId))
 		.limit(1);
-	if (!org) throw new Error("Satker tidak ditemukan.");
-	if (!adminCtx.allowedKppnScopeIds.includes(org.kppnScopeId))
-		throw new Error("Scope KPPN di luar wewenang admin.");
+	if (!org || !adminCtx.allowedKppnScopeIds.includes(org.kppnScopeId))
+		throw new ForbiddenError("Satker tidak ditemukan atau di luar wewenang admin.");
 
 	const fYs = await db
 		.select()
@@ -207,7 +206,7 @@ export async function listSnapshotsForAdmin(
 		.from(organizations)
 		.where(eq(organizations.id, orgId))
 		.limit(1);
-	if (!org) throw new Error("Satker tidak ditemukan.");
+	if (!org) throw new ForbiddenError("Satker tidak ditemukan atau di luar wewenang admin.");
 	assertAdminKppnScope(access, org.kppnScopeId);
 	// scope already verified
 

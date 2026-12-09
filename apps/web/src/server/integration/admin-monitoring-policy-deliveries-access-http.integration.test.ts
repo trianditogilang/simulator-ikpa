@@ -167,6 +167,17 @@ function expectDenied(
 	}
 }
 
+function expectHidden(
+	result: { status: number; body: string },
+	forbiddenValues: string[],
+) {
+	expect(result.status).toBe(200);
+	expect(deniedPattern.test(result.body)).toBe(false);
+	for (const value of forbiddenValues) {
+		expect(result.body.includes(value)).toBe(false);
+	}
+}
+
 function expectBodyContains(body: string, value: string, expected = true) {
 	expect(body.includes(value)).toBe(expected);
 }
@@ -603,7 +614,8 @@ describe("F13-02 Admin authenticated HTTP boundary", () => {
 			data: { orgId: peerOrgId },
 			authToken: adminSessionToken,
 		});
-		expectDenied(peer, peerForbiddenValues());
+		// Peer → organization null (page shows "tidak ditemukan"), never a 500.
+		expectHidden(peer, peerForbiddenValues());
 	});
 
 	it("listAdminOrgSnapshotsFn reads own snapshots and rejects peer snapshots", async () => {
@@ -629,7 +641,7 @@ describe("F13-02 Admin authenticated HTTP boundary", () => {
 			data: { orgId: peerOrgId, page: 1, pageSize: 20 },
 			authToken: adminSessionToken,
 		});
-		expectDenied(peer, peerForbiddenValues());
+		expectHidden(peer, peerForbiddenValues());
 	});
 
 	it("listAdminRuleSetsFn reads the Admin policy catalog and rejects the Operator", async () => {

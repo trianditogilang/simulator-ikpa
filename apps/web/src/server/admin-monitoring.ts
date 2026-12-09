@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { assertAdminKppnScope } from "@simulator-ikpa/access-control";
+import { assertAdminKppnScope, ForbiddenError } from "@simulator-ikpa/access-control";
 import { createDbClient } from "@simulator-ikpa/db";
 import {
 	fiscalYears,
@@ -15,6 +15,13 @@ import {
 	listSnapshotsForAdmin,
 } from "./admin/monitoring.queries";
 import { failIfProduction } from "./runtime-guards";
+
+// Satker lain atau yang tidak ada → data kosong, supaya halaman detail menampilkan
+// "tidak ditemukan" alih-alih 500; tidak ada data peer yang ikut terkirim.
+function nullIfForbidden(error: unknown): null {
+	if (error instanceof ForbiddenError) return null;
+	throw error;
+}
 
 function getDatabase() {
 	const dbUrl = process.env.DIRECT_URL || process.env.DATABASE_URL;
@@ -318,7 +325,10 @@ export const getAdminOrganizationDetailFn = createServerFn({ method: "GET" })
 		if (!db) {
 			return { organization: null };
 		}
-		const detail = await getOrganizationDetailForAdmin(db, access, data.orgId);
+		const detail = await getOrganizationDetailForAdmin(db, access, data.orgId).catch(
+			nullIfForbidden,
+		);
+		if (!detail) return { organization: null };
 		const snap = detail.latestSnapshot;
 		return {
 			organization: {
@@ -369,7 +379,8 @@ export const listAdminOrgSnapshotsFn = createServerFn({ method: "GET" })
 		const result = await listSnapshotsForAdmin(db, access, data.orgId, {
 			page: data.page ?? 1,
 			pageSize: data.pageSize ?? 10,
-		});
+		}).catch(nullIfForbidden);
+		if (!result) return { items: [], totalItems: 0, page: 1, pageSize: 10, totalPages: 0 };
 		return {
 			...result,
 			items: result.items.map((r) => ({
