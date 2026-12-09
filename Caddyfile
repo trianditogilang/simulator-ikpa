@@ -1,0 +1,25 @@
+# Reverse proxy Simulator IKPA (ADR-008, MIG-02).
+# SITE_ADDRESS ":80" = HTTP lokal; nama domain = TLS Let's Encrypt otomatis.
+# Security baseline F13-10: docs/security-baseline-vps.md. Rate limit ada di
+# aplikasi (Better Auth + apps/web/src/start.ts), karena Caddy resmi tidak punya.
+
+{$SITE_ADDRESS::80} {
+	# Browser mengabaikan HSTS di HTTP, jadi aman juga untuk compose lokal.
+	header Strict-Transport-Security "max-age=31536000"
+
+	# Data sensitif tidak di-cache browser/proxy. ">" = setelah header aplikasi.
+	@private path /_serverFn/* /api/* /operator /operator/* /admin-kppn /admin-kppn/*
+	header @private >Cache-Control "no-store"
+
+	# Endpoint job hanya dipanggil service `scheduler` lewat jaringan internal
+	# (http://app:3000); dari luar selalu 404 (ADR-008, MIG-04).
+	respond /api/jobs/* 404
+
+	# Batas berkas import 10 MB ditegakkan aplikasi (server/import.ts). Berkas
+	# dikirim sebagai base64 (±13,4 MB untuk 10 MB), jadi batas body 15 MB.
+	request_body {
+		max_size 15MB
+	}
+
+	reverse_proxy app:3000
+}

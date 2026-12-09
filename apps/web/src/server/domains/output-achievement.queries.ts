@@ -81,7 +81,8 @@ export async function listOutputsWithEligibility(
 					isNull(outputReports.deletedAt),
 				),
 			),
-		db.select().from(workdays).where(eq(workdays.year, fy.year)),
+		// Semua tahun: tenggat Desember bisa jatuh di Januari (UAT-08).
+		db.select().from(workdays),
 		db
 			.select()
 			.from(assessmentExclusionPolicies)

@@ -55,6 +55,9 @@ import {
 	type DipaRevisionRecord,
 } from "@/services/budget-revisions-service";
 
+/** UAT-04: pagu is never negative; the server rejects it too. */
+const NEGATIVE_PAGU_MESSAGE = "Pagu tidak boleh negatif.";
+
 export const Route = createFileRoute("/operator/data/budget-revisions")({
 	loader: async ({ context }) => {
 		const activeOrgId =
@@ -285,12 +288,16 @@ function BudgetRevisionsPage() {
 	const handleSaveInitialBudgets = async () => {
 		setActionMessage(null);
 		setErrorMessage(null);
+		const b51 = Number.parseFloat(initialBudget51) || 0;
+		const b52 = Number.parseFloat(initialBudget52) || 0;
+		const b53 = Number.parseFloat(initialBudget53) || 0;
+		const b57 = Number.parseFloat(initialBudget57) || 0;
+		if ([b51, b52, b53, b57].some((v) => v < 0)) {
+			setErrorMessage(NEGATIVE_PAGU_MESSAGE);
+			return;
+		}
 		setIsSubmitting(true);
 		try {
-			const b51 = Number.parseFloat(initialBudget51) || 0;
-			const b52 = Number.parseFloat(initialBudget52) || 0;
-			const b53 = Number.parseFloat(initialBudget53) || 0;
-			const b57 = Number.parseFloat(initialBudget57) || 0;
 
 			await saveInitialBudgets({
 				budgets: [
@@ -332,6 +339,10 @@ function BudgetRevisionsPage() {
 		setActionMessage(null);
 		setErrorMessage(null);
 		const amountVal = Number.parseFloat(singleBudgetAmount) || 0;
+		if (amountVal < 0) {
+			setErrorMessage(NEGATIVE_PAGU_MESSAGE);
+			return;
+		}
 		setIsSubmitting(true);
 		try {
 			await saveBudget({
@@ -464,6 +475,10 @@ function BudgetRevisionsPage() {
 		const a53A = Number.parseFloat(revAcc53After) || 0;
 		const a57B = Number.parseFloat(revAcc57Before) || 0;
 		const a57A = Number.parseFloat(revAcc57After) || 0;
+		if ([a51B, a51A, a52B, a52A, a53B, a53A, a57B, a57A].some((v) => v < 0)) {
+			setErrorMessage(NEGATIVE_PAGU_MESSAGE);
+			return;
+		}
 
 		const accountDetails: AccountRevisionDetail[] = [
 			{ accountCode: "51", paguBefore: a51B.toFixed(2), paguAfter: a51A.toFixed(2) },
@@ -963,7 +978,7 @@ function BudgetRevisionsPage() {
 									? "Simpan ke Skenario A, B, atau C"
 									: "Isi minimal satu rencana tambah revisi agar skenario dapat disimpan"
 							}
-							className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-xs transition hover:bg-primary/90 disabled:opacity-50"
+							className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-amber-700 disabled:opacity-50"
 						>
 							<Save className="size-3.5" />
 							<span>Simpan Skenario (A/B/C)</span>
@@ -1012,12 +1027,12 @@ function BudgetRevisionsPage() {
 								Aktual: {s2} objek · NKRA {Number(skor.nkraS2).toFixed(2)}
 							</p>
 						</div>
-						<div className="rounded-xl border border-primary/30 bg-primary/5 p-3.5 space-y-1">
+						<div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 space-y-1">
 							<span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-								<FlaskConical className="size-3.5 text-primary" />
+								<FlaskConical className="size-3.5 text-amber-600" />
 								<span>Skor Simulasi</span>
 							</span>
-							<p className="text-2xl font-extrabold text-primary">
+							<p className="text-2xl font-extrabold text-amber-700">
 								{hasSimPlan ? simScoreValue : "—"}
 							</p>
 							<p className="text-[11px] text-muted-foreground">
@@ -1265,6 +1280,7 @@ function BudgetRevisionsPage() {
 				{/* Drawer 1: Form Atur Pagu Awal Tahun Anggaran (51, 52, 53, 57) */}
 				<DomainFormDrawer
 					isOpen={isInitialBudgetDrawerOpen}
+					error={errorMessage}
 					className="max-w-2xl"
 					title={`Atur Pagu Awal Tahun Anggaran ${initialData.year}`}
 					description="Tentukan pagu awal induk per jenis belanja (51, 52, 53, 57) yang berlaku selama satu tahun anggaran."
@@ -1396,6 +1412,7 @@ function BudgetRevisionsPage() {
 				{/* Drawer 2: Form Catat / Ubah Pengesahan Revisi DIPA (dengan Rincian Akun Wajib - Horizontal Layout) */}
 				<DomainFormDrawer
 					isOpen={isRevisionDrawerOpen}
+					error={errorMessage}
 					className="max-w-4xl lg:max-w-5xl"
 					title={
 						editingRevisionId
@@ -1829,6 +1846,7 @@ function BudgetRevisionsPage() {
 				{/* Drawer 3: Single Budget Edit Drawer */}
 				<DomainFormDrawer
 					isOpen={isSingleBudgetDrawerOpen}
+					error={errorMessage}
 					title={`Edit Alokasi ${ACCOUNT_NAMES[singleBudgetAccount]}`}
 					description="Perbarui alokasi pagu belanja aktif akun ini untuk Tahun Anggaran."
 					onClose={() => setIsSingleBudgetDrawerOpen(false)}

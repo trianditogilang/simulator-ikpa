@@ -24,6 +24,10 @@ import { writeAudit } from "../audit/write-audit";
 const dec4 = z
 	.string()
 	.regex(/^-?(?:0|[1-9]\d*)(?:\.\d{1,4})?$/, "Decimal 18,4 invalid");
+// TSD: output_reports.rvro >= 0 (UAT-16).
+const nonNegativeDec4 = z
+	.string()
+	.regex(/^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/, "RVRO harus angka ≥ 0 dengan maksimal 4 desimal.");
 const dec84 = z
 	.string()
 	.regex(/^-?(?:0|[1-9]\d*)(?:\.\d{1,4})?$/, "Decimal 8,4 invalid");
@@ -58,7 +62,7 @@ const outputSchema = z.strictObject({
 	roCode: z.string().min(1).max(32),
 	roName: z.string().max(255).optional().nullable(),
 	month: z.number().int().min(1).max(12),
-	rvro: dec4,
+	rvro: nonNegativeDec4,
 	volumeDipa: dec4,
 	pcro: dec84,
 	tpcro: dec84,

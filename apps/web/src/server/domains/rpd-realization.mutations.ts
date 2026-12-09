@@ -8,7 +8,8 @@ import { writeAudit } from "../audit/write-audit";
 
 const dec182 = z
 	.string()
-	.regex(/^-?(?:0|[1-9]\d*)(?:\.\d{1,2})?$/, "Decimal 18,2 invalid");
+	// TSD: rpd_lines.amount and realizations.amount >= 0 (UAT-16).
+	.regex(/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/, "Nilai harus angka ≥ 0 dengan maksimal 2 desimal.");
 
 const upsertRpdSchema = z.strictObject({
 	fiscalYearId: z.string().uuid(),

@@ -22,10 +22,11 @@ import { getAccessResolutionForSession } from "../access.server";
 import { getServerAuthSession } from "../auth-session.server";
 import { calculateAndPersistSnapshot } from "../simulation/calculate";
 import { sanitizeForExport } from "../import/parser";
+import { assertRateLimit } from "../rate-limit.server";
 import { assertProductionFileSignature, failIfProduction } from "../runtime-guards";
 
 // ponytail: exceljs direct; ceiling = true streaming for >10k rows
-// upgrade path: streaming writer + R2 presigned download URL for large exports
+// upgrade path: streaming writer for large exports
 
 function getDatabase() {
 	const dbUrl = process.env.DIRECT_URL || process.env.DATABASE_URL;
@@ -114,6 +115,7 @@ export const requestOperatorXlsxFn = createServerFn({ method: "GET" })
 		const targetOrgId = data?.orgId || (access.status === "operator_single_scope" || access.status === "operator_multiple_scopes" ? access.activeOrganizationId : null);
 		if (!targetOrgId) throw new Error("Satuan Kerja aktif tidak ditemukan.");
 		assertOperatorOrgScope(access, targetOrgId);
+		assertRateLimit(`export:${targetOrgId}`, 10, 60_000);
 		const db = getDatabase();
 		failIfProduction(!db, "Production database is not configured for operator export.");
 		if (!db) {

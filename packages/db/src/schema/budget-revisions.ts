@@ -1,4 +1,5 @@
 import {
+	check,
 	date,
 	index,
 	numeric,
@@ -7,6 +8,7 @@ import {
 	timestamp,
 	uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { fiscalYears } from "./fiscal-years";
 import { users } from "./identity";
 
@@ -36,6 +38,7 @@ export const budgets = pgTable(
 		index("budgets_account_code_idx").on(table.accountCode),
 		index("budgets_effective_at_idx").on(table.effectiveAt),
 		index("budgets_deleted_at_idx").on(table.deletedAt),
+		check("budgets_amount_non_negative", sql`${table.amount} >= 0`),
 	],
 );
 
@@ -66,5 +69,6 @@ export const dipaRevisions = pgTable(
 		index("dipa_revisions_fiscal_year_id_idx").on(table.fiscalYearId),
 		index("dipa_revisions_revision_date_idx").on(table.revisionDate),
 		index("dipa_revisions_deleted_at_idx").on(table.deletedAt),
+		check("dipa_revisions_pagu_non_negative", sql`${table.paguBefore} >= 0 AND ${table.paguAfter} >= 0`),
 	],
 );

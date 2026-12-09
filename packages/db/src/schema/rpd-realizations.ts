@@ -1,4 +1,5 @@
 import {
+	check,
 	index,
 	numeric,
 	pgTable,
@@ -7,6 +8,7 @@ import {
 	timestamp,
 	uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { fiscalYears } from "./fiscal-years";
 import { users } from "./identity";
 
@@ -35,6 +37,7 @@ export const rpdLines = pgTable(
 		index("rpd_lines_fiscal_year_id_idx").on(table.fiscalYearId),
 		index("rpd_lines_month_account_idx").on(table.month, table.accountCode),
 		index("rpd_lines_deleted_at_idx").on(table.deletedAt),
+		check("rpd_lines_amount_non_negative", sql`${table.amount} >= 0`),
 	],
 );
 
@@ -63,5 +66,6 @@ export const realizations = pgTable(
 		index("realizations_fiscal_year_id_idx").on(table.fiscalYearId),
 		index("realizations_month_account_idx").on(table.month, table.accountCode),
 		index("realizations_deleted_at_idx").on(table.deletedAt),
+		check("realizations_amount_non_negative", sql`${table.amount} >= 0`),
 	],
 );

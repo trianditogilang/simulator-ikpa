@@ -1,15 +1,20 @@
 import type { DbClient } from "@simulator-ikpa/db";
 import {
 	contracts,
+	outputReports,
+	reminderPolicies,
 	spmLs,
-	workdays,
+	upTupTransactions,
 } from "@simulator-ikpa/db/schema";
 import {
 	addWorkdays,
 	countWorkdays,
+	type DeadlineFormula,
+	evaluateDeadline,
 	type WorkdayCalendar,
 } from "@simulator-ikpa/policy-reminder";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { loadWorkdayCalendar } from "../policy/workday.workflow";
 import { failIfProduction } from "../runtime-guards";
 
 export interface ActiveReminderEvent {
@@ -73,61 +78,189 @@ export interface ReminderDeliveryLogItem {
 	payloadJson?: Record<string, string | number | boolean | null>;
 }
 
-const DEFAULT_CALENDAR: WorkdayCalendar = {
-	holidays: [
-		"2026-01-01",
-		"2026-01-16",
-		"2026-02-17",
-		"2026-03-20",
-		"2026-03-21",
-		"2026-04-03",
-		"2026-04-05",
-		"2026-05-01",
-		"2026-05-14",
-		"2026-05-27",
-		"2026-05-31",
-		"2026-06-01",
-		"2026-06-16",
-		"2026-08-17",
-		"2026-08-25",
-		"2026-12-25",
-	],
-	workdays: [],
-};
+/** Today's date in WIB as YYYY-MM-DD. */
+export function todayWibIso(now = new Date()): string {
+	return now.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+}
 
-const OFFICIAL_2026_OUTPUT_DEADLINES: Record<number, string> = {
-	1: "2026-04-30",
-	2: "2026-04-30",
-	3: "2026-04-30",
-	4: "2026-05-12",
-	5: "2026-06-10",
-	6: "2026-07-09",
-	7: "2026-08-11",
-	8: "2026-09-09",
-	9: "2026-10-09",
-	10: "2026-11-10",
-	11: "2026-12-09",
-	12: "2027-01-13",
-};
+/** Bulan pelaporan terakhir yang sudah berakhir per `todayIso`. */
+export function previousMonth(todayIso: string): { year: number; month: number } {
+	const year = Number(todayIso.slice(0, 4));
+	const month = Number(todayIso.slice(5, 7)) - 1;
+	return month === 0 ? { year: year - 1, month: 12 } : { year, month };
+}
 
-export async function getWorkdayCalendar(
-	db: DbClient,
-	year = 2026,
-): Promise<WorkdayCalendar> {
-	try {
-		const rows = await db
-			.select()
-			.from(workdays)
-			.where(eq(workdays.year, year));
-		const holidays = rows.filter((r) => r.isHoliday).map((r) => r.date);
-		const customWorkdays = rows.filter((r) => !r.isHoliday).map((r) => r.date);
+function calendarDaysBetween(from: string, to: string): number {
+	return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+}
+
+function formatIdDate(iso: string): string {
+	return new Date(`${iso}T00:00:00Z`).toLocaleDateString("id-ID", {
+		day: "2-digit",
+		month: "long",
+		year: "numeric",
+		timeZone: "UTC",
+	});
+}
+
+/** Sisa waktu menuju deadline: hari kerja (H-5/H-2) atau hari kalender (H-7/H-3). */
+function countdown(
+	today: string,
+	deadline: string,
+	dayType: "workday" | "calendar_day",
+	calendar: WorkdayCalendar,
+): Pick<ActiveReminderEvent, "daysRemaining" | "status" | "statusLabel" | "nextMilestone"> {
+	const unit = dayType === "workday" ? "Hari Kerja" : "Hari Kalender";
+	const [warnAt, urgentAt] = dayType === "workday" ? [5, 2] : [7, 3];
+	const signed =
+		dayType === "workday"
+			? today > deadline
+				? -countWorkdays(deadline, today, calendar)
+				: countWorkdays(today, deadline, calendar)
+			: calendarDaysBetween(today, deadline);
+	if (signed < 0 || (signed === 0 && today > deadline))
 		return {
-			holidays: holidays.length > 0 ? holidays : DEFAULT_CALENDAR.holidays,
-			workdays: customWorkdays,
+			daysRemaining: signed,
+			status: "overdue",
+			statusLabel: `Lewat Batas ${formatIdDate(deadline)}`,
+			nextMilestone: "Eskalasi Terlambat",
 		};
-	} catch {
-		return DEFAULT_CALENDAR;
-	}
+	if (signed === 0)
+		return { daysRemaining: 0, status: "urgent", statusLabel: "H-0 Batas Hari Ini", nextMilestone: `H-0 ${unit}` };
+	if (signed <= urgentAt)
+		return { daysRemaining: signed, status: "urgent", statusLabel: `H-${signed} ${unit} (Mendesak)`, nextMilestone: `H-0 ${unit}` };
+	if (signed <= warnAt)
+		return { daysRemaining: signed, status: "warning", statusLabel: `H-${signed} ${unit} (Perhatian)`, nextMilestone: `H-${urgentAt} ${unit}` };
+	return { daysRemaining: signed, status: "safe", statusLabel: `Aman (H-${signed} ${unit})`, nextMilestone: `H-${warnAt} ${unit}` };
+}
+
+/**
+ * Event pelaporan Capaian Output untuk bulan `month`, deadline dari formula policy aktif.
+ * Selesai bila ada laporan dan seluruhnya terkonfirmasi.
+ */
+export function buildOutputReportEvent(
+	formula: DeadlineFormula,
+	year: number,
+	month: number,
+	reports: Array<{ reportedAt: Date | string | null; confirmed: boolean }>,
+	today: string,
+	calendar: WorkdayCalendar,
+): ActiveReminderEvent {
+	const deadline = evaluateDeadline(formula, { year, month }, calendar);
+	const monthEnd = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+	const monthName = new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("id-ID", {
+		month: "long",
+		year: "numeric",
+		timeZone: "UTC",
+	});
+	const unconfirmed = reports.filter((r) => !r.confirmed).length;
+	const done = reports.length > 0 && unconfirmed === 0;
+	const late = reports.filter(
+		(r) =>
+			r.reportedAt &&
+			new Date(r.reportedAt).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }) >
+				deadline,
+	).length;
+	const state = done
+		? {
+				daysRemaining: 0,
+				status: "completed" as const,
+				statusLabel:
+					late === 0
+						? `Terkonfirmasi (${reports.length} RO)`
+						: `Terkonfirmasi, ${late} RO Lewat Batas`,
+				nextMilestone: "-",
+			}
+		: countdown(today, deadline, "workday", calendar);
+
+	return {
+		id: `evt-output-${year}-${String(month).padStart(2, "0")}`,
+		indicatorKey: "output_achievement",
+		indicatorLabel: "Capaian Output",
+		eventType: "output_report_monthly",
+		eventTitle: "Pelaporan & Konfirmasi Capaian Output",
+		entityType: "output_report",
+		entityNumber: `Capaian Output Bulan ${monthName}`,
+		entityDetail:
+			reports.length === 0
+				? `Belum ada laporan RO • Batas ${formatIdDate(deadline)}`
+				: `${reports.length} RO, ${unconfirmed} belum terkonfirmasi • Batas ${formatIdDate(deadline)}`,
+		baseDateLabel: "Akhir Bulan Pelaporan",
+		baseDate: monthEnd,
+		deadlineDate: deadline,
+		dayType: "workday",
+		...state,
+		nextScheduledTime: done ? "Laporan Terkonfirmasi" : `${deadline} 08:00 WIB`,
+		recipients: ["Operator Satker", "PPK Satker"],
+		actionUrl: "/operator/data/output-achievement",
+		notes: formula.description,
+	};
+}
+
+/**
+ * Event revolving GUP (sejak SP2D UP/GUP/GUP nihil terakhir) dan pertanggungjawaban TUP
+ * (sejak SP2D TUP terakhir yang belum di-PTUP/setor), deadline dari formula policy aktif.
+ */
+export function buildRevolvingEvents(
+	formula: DeadlineFormula,
+	rows: Array<{ type: string; sp2dAt: string }>,
+	today: string,
+	calendar: WorkdayCalendar,
+): ActiveReminderEvent[] {
+	const latest = (types: string[]) =>
+		rows
+			.filter((r) => types.includes(r.type))
+			.map((r) => r.sp2dAt)
+			.sort()
+			.at(-1);
+	const events: ActiveReminderEvent[] = [];
+	const make = (
+		kind: "gup" | "ptup",
+		base: string,
+		title: string,
+		entity: string,
+		baseLabel: string,
+	): ActiveReminderEvent => {
+		const deadline = evaluateDeadline(
+			formula,
+			{ year: Number(base.slice(0, 4)), referenceDate: base },
+			calendar,
+		);
+		return {
+			id: `evt-${kind}-${base}`,
+			indicatorKey: "up_tup",
+			indicatorLabel: "Pengelolaan UP & TUP",
+			eventType: "up_tup_revolving_monthly",
+			eventTitle: title,
+			entityType: "up_tup",
+			entityNumber: entity,
+			entityDetail: `${baseLabel}: ${formatIdDate(base)} • Batas: ${formatIdDate(deadline)}`,
+			baseDateLabel: baseLabel,
+			baseDate: base,
+			deadlineDate: deadline,
+			dayType: "calendar_day",
+			...countdown(today, deadline, "calendar_day", calendar),
+			nextScheduledTime: `${deadline} 08:00 WIB`,
+			recipients: ["Operator Satker", "Bendahara Pengeluaran"],
+			actionUrl: "/operator/up-tup",
+			notes: formula.description,
+		};
+	};
+
+	const lastRevolving = latest(["UP", "GUP", "GUP_NIHIL"]);
+	if (lastRevolving)
+		events.push(
+			make("gup", lastRevolving, "Batas Pengajuan GUP", "Revolving UP Tunai Satker", "SP2D UP/GUP Terakhir"),
+		);
+
+	const lastTup = latest(["TUP"]);
+	const lastClose = latest(["PTUP", "SETORAN_TUP"]);
+	if (lastTup && !(lastClose && lastClose >= lastTup))
+		events.push(
+			make("ptup", lastTup, "Batas Pertanggungjawaban TUP (PTUP)", "Tambahan UP Satker", "SP2D TUP"),
+		);
+
+	return events;
 }
 
 /**
@@ -136,15 +269,15 @@ export async function getWorkdayCalendar(
  * 1. Belanja Kontraktual dan Penyelesaian Tagihan dipisah secara tegas.
  * 2. Penyelesaian Tagihan: BAST/BAPP pada SPM-LS kontraktual non-pegawai, H+17 hari kerja kanonis, selesai saat receivedAtKppn terisi.
  * 3. Belanja Kontraktual: 3 sub-event (Kontrak Dini TW I, Distribusi TW II, Akselerasi 53 TW I).
- * 4. Capaian Output: Open Period Reguler HK-7 M+1 dan Target Windows 10 HK.
- * 5. UP/TUP: Revolving GUP 30 Hari Kalender.
- * 6. Dispensasi SPM: Pengajuan SPM TW IV.
+ * 4. Capaian Output dan GUP/PTUP: formula deadline dari policy aktif, data dari laporan output dan transaksi UP/TUP.
+ * Dispensasi SPM dan Revisi DIPA belum diturunkan dari data satker (UAT-15).
  */
+
 export async function getActiveReminderEvents(
 	db: DbClient | null,
 	_orgId: string,
 	fiscalYearId?: string,
-	currentDateIso = "2026-09-08",
+	currentDateIso = todayWibIso(),
 ): Promise<ActiveReminderEvent[]> {
 	const events: ActiveReminderEvent[] = [];
 	const today = currentDateIso;
@@ -154,7 +287,7 @@ export async function getActiveReminderEvents(
 		return getMockActiveReminderEvents(today);
 	}
 
-	const calendar = await getWorkdayCalendar(db, 2026);
+	const calendar = await loadWorkdayCalendar(db);
 
 	try {
 		// 1. Tagihan SPM-LS (Penyelesaian Tagihan - 10%)
@@ -389,152 +522,66 @@ export async function getActiveReminderEvents(
 			}
 		}
 
-		// 3. Capaian Output (25% - Open Period 7 HK & Target 10 HK)
-		const currentMonth = 8; // Agustus 2026
-		const openPeriodDeadlineAug = OFFICIAL_2026_OUTPUT_DEADLINES[currentMonth]; // 2026-09-09
-		const workdaysToAugDeadline = countWorkdays(
-			today,
-			openPeriodDeadlineAug,
-			calendar,
-		);
+		// 3 & 4. Capaian Output dan GUP/PTUP dari data satker, formula dari policy aktif (UAT-15).
+		// Dispensasi SPM dan Revisi DIPA belum diturunkan dari data (di luar V2-AC-19).
+		const policyRows = await db
+			.select({
+				eventType: reminderPolicies.eventType,
+				deadlineFormula: reminderPolicies.deadlineFormula,
+			})
+			.from(reminderPolicies)
+			.where(
+				and(
+					eq(reminderPolicies.isActive, true),
+					inArray(reminderPolicies.eventType, [
+						"output_report_monthly",
+						"up_tup_revolving_monthly",
+					]),
+				),
+			);
+		const formulaOf = (eventType: string) =>
+			policyRows.find((p) => p.eventType === eventType)?.deadlineFormula as
+				| DeadlineFormula
+				| undefined;
 
-		events.push({
-			id: "evt-co-realization-aug",
-			indicatorKey: "output_achievement",
-			indicatorLabel: "Capaian Output",
-			eventType: "output_report_monthly",
-			eventTitle:
-				"Pelaporan & Konfirmasi Capaian Output (Open Period Reguler 7 HK)",
-			entityType: "output_report",
-			entityNumber: "Realisasi Kinerja Bulan Agustus 2026",
-			entityDetail:
-				"Batas Open Period Reguler Nasional: 09 September 2026 (7 Hari Kerja Awal M+1)",
-			baseDateLabel: "Akhir Bulan Pelaporan",
-			baseDate: "2026-08-31",
-			deadlineDate: openPeriodDeadlineAug,
-			daysRemaining: workdaysToAugDeadline,
-			dayType: "workday",
-			status:
-				workdaysToAugDeadline <= 0
-					? "urgent"
-					: workdaysToAugDeadline <= 2
-						? "urgent"
-						: "warning",
-			statusLabel:
-				workdaysToAugDeadline <= 0
-					? "H-0 Batas Hari Ini"
-					: `H-${workdaysToAugDeadline} Hari Kerja`,
-			nextMilestone: "H-0 Hari Kerja",
-			nextScheduledTime: `${openPeriodDeadlineAug} 08:00 WIB`,
-			recipients: ["Operator Satker", "PPK Satker"],
-			actionUrl: "/operator/data/output-achievement",
-			notes:
-				"Laporkan progres PCRO dan RVRO serta pastikan konfirmasi PPK telah dilakukan sebelum open period ditutup.",
-		});
+		const outputFormula = formulaOf("output_report_monthly");
+		if (outputFormula) {
+			const { year, month } = previousMonth(today);
+			const reports = await db
+				.select({
+					reportedAt: outputReports.reportedAt,
+					confirmed: outputReports.confirmed,
+				})
+				.from(outputReports)
+				.where(
+					and(
+						fiscalYearId ? eq(outputReports.fiscalYearId, fiscalYearId) : sql`1=1`,
+						eq(outputReports.month, month),
+						isNull(outputReports.deletedAt),
+					),
+				);
+			events.push(
+				buildOutputReportEvent(outputFormula, year, month, reports, today, calendar),
+			);
+		}
 
-		events.push({
-			id: "evt-co-target-q4",
-			indicatorKey: "output_achievement",
-			indicatorLabel: "Capaian Output",
-			eventType: "output_target_update_due",
-			eventTitle:
-				"Pemutakhiran Proyeksi Target Triwulanan (10 Hari Kerja Awal TW)",
-			entityType: "target_window",
-			entityNumber: "Target Kinerja Triwulan IV TA 2026",
-			entityDetail:
-				"Jendela Terjadwal: 01 Oktober 2026 s.d. 14 Oktober 2026 (10 HK Awal Triwulan)",
-			baseDateLabel: "Awal Triwulan IV",
-			baseDate: "2026-10-01",
-			deadlineDate: "2026-10-14",
-			daysRemaining: 26,
-			dayType: "workday",
-			status: "safe",
-			statusLabel: "Terjadwal (Buka 01 Okt 2026)",
-			nextMilestone: "H-10 Hari Kerja",
-			nextScheduledTime: "2026-10-01 08:00 WIB",
-			recipients: ["Operator Satker", "PPK Satker"],
-			actionUrl: "/operator/data/output-achievement",
-			notes:
-				"Pemutakhiran target triwulanan dapat disesuaikan fleksibel jika terdapat perubahan DIPA resmi.",
-		});
-
-		// 4. Pengelolaan UP/TUP (10% - Revolving GUP 30 Hari Kalender)
-		events.push({
-			id: "evt-up-tup-revolving",
-			indicatorKey: "up_tup",
-			indicatorLabel: "Pengelolaan UP & TUP",
-			eventType: "up_tup_revolving_monthly",
-			eventTitle: "Batas Revolving GUP Bulanan (30 Hari Kalender)",
-			entityType: "up_tup",
-			entityNumber: "Rekening UP Tunai Satker",
-			entityDetail:
-				"SP2D GUP Terakhir: 15 Agustus 2026 • Batas 30 Hari: 14 September 2026",
-			baseDateLabel: "Tanggal SP2D Terakhir",
-			baseDate: "2026-08-15",
-			deadlineDate: "2026-09-14",
-			daysRemaining: 6,
-			dayType: "calendar_day",
-			status: "warning",
-			statusLabel: "H-6 Hari Kalender",
-			nextMilestone: "H-3 Hari Kalender",
-			nextScheduledTime: "2026-09-11 08:00 WIB",
-			recipients: ["Operator Satker", "Bendahara Pengeluaran"],
-			actionUrl: "/operator/up-tup",
-			notes:
-				"Lakukan revolving GUP minimal 1 kali dalam rentang 30 hari kalender dengan nominal optimal >= 50% UP.",
-		});
-
-		// 5. Dispensasi SPM (Pengurang Nilai - Langkah Akhir Tahun TW IV)
-		events.push({
-			id: "evt-spm-disp-q4",
-			indicatorKey: "spm_dispensation",
-			indicatorLabel: "Dispensasi SPM",
-			eventType: "spm_dispensation_q4",
-			eventTitle: "Batas Pengajuan SPM Dispensasi Akhir Tahun (TW IV)",
-			entityType: "spm_q4",
-			entityNumber: "Pengajuan SPM Triwulan IV TA 2026",
-			entityDetail:
-				"Langkah-Langkah Akhir Tahun (LLAT) 2026 • Batas: 31 Desember 2026",
-			baseDateLabel: "Awal Triwulan IV",
-			baseDate: "2026-10-01",
-			deadlineDate: "2026-12-31",
-			daysRemaining: 114,
-			dayType: "calendar_day",
-			status: "safe",
-			statusLabel: "Aman (Target Rasio < 5.00‰)",
-			nextMilestone: "H-21 Hari Kalender",
-			nextScheduledTime: "2026-12-10 08:00 WIB",
-			recipients: ["Operator Satker", "PPK Satker"],
-			actionUrl: "/operator/data/spm-dispensation",
-			notes:
-				"Kendalikan jumlah SPM Dispensasi agar tidak melebihi rasio permil pengurang nilai IKPA.",
-		});
-
-		// 6. Revisi DIPA (Batas Akhir Triwulan III)
-		events.push({
-			id: "evt-dipa-rev-q3",
-			indicatorKey: "dipa_revision",
-			indicatorLabel: "Revisi DIPA",
-			eventType: "dipa_revision_quarterly",
-			eventTitle: "Batas Akhir Revisi DIPA Triwulanan (TW III)",
-			entityType: "dipa",
-			entityNumber: "DIPA Petikan Satker TA 2026",
-			entityDetail:
-				"Batas Pengajuan Revisi Triwulan III: 30 September 2026 (1 Hari Kerja sebelum TW Berakhir)",
-			baseDateLabel: "Awal Triwulan III",
-			baseDate: "2026-07-01",
-			deadlineDate: "2026-09-30",
-			daysRemaining: 22,
-			dayType: "calendar_day",
-			status: "warning",
-			statusLabel: "H-22 Hari Kalender (Akhir TW III)",
-			nextMilestone: "H-14 Hari Kalender",
-			nextScheduledTime: "2026-09-16 08:00 WIB",
-			recipients: ["Operator Satker", "PPK Satker"],
-			actionUrl: "/operator/dipa-revision",
-			notes:
-				"Pastikan revisi anggaran telah diajukan sebelum batas akhir triwulan untuk menjaga akurasi RPD.",
-		});
+		const revolvingFormula = formulaOf("up_tup_revolving_monthly");
+		if (revolvingFormula) {
+			const upTupRows = await db
+				.select({ type: upTupTransactions.type, sp2dAt: upTupTransactions.sp2dAt })
+				.from(upTupTransactions)
+				.where(
+					and(
+						fiscalYearId
+							? eq(upTupTransactions.fiscalYearId, fiscalYearId)
+							: sql`1=1`,
+						isNull(upTupTransactions.deletedAt),
+					),
+				);
+			events.push(
+				...buildRevolvingEvents(revolvingFormula, upTupRows, today, calendar),
+			);
+		}
 	} catch (err) {
 		console.error("Error fetching active reminder events from DB:", err);
 		failIfProduction(true, `Active reminder query failed: ${(err as Error).message}`);

@@ -14,9 +14,10 @@ export interface AdminSatkerSummary {
 	id: string;
 	code: string;
 	name: string;
-	score: number;
-	gap: number;
-	status: "safe" | "warning" | "danger";
+	/** null = no snapshot with a total yet. */
+	score: number | null;
+	gap: number | null;
+	status: "safe" | "warning" | "danger" | "kosong";
 	dataKind: "aktual" | "proyeksi" | "kosong";
 	indicators: Record<string, number>;
 	mainRisk: string;
@@ -32,7 +33,8 @@ export interface AdminIndicatorAverage {
 
 export interface AdminDashboardData {
 	totalSatkers: number;
-	averageScore: number;
+	averageScore: number | null;
+	noDataSatkersCount: number;
 	riskySatkersCount: number;
 	warningSatkersCount: number;
 	safeSatkersCount: number;

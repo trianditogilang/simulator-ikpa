@@ -1,0 +1,38 @@
+import { createDbClient } from "@simulator-ikpa/db";
+import { createFileRoute } from "@tanstack/react-router";
+import { handleReminderSend } from "@/server/jobs/handler";
+import { alertJobFailure } from "@/server/ops-alert.server";
+
+export const Route = createFileRoute("/api/jobs/reminders/send")({
+	server: {
+		handlers: {
+			POST: async ({ request }) => {
+				const dbUrl = process.env.DATABASE_URL ?? process.env.DIRECT_URL;
+				if (!dbUrl)
+					return new Response(JSON.stringify({ code: "NO_DB" }), {
+						status: 500,
+					});
+				const db = createDbClient(dbUrl);
+				try {
+					const res = await handleReminderSend(db, request.headers);
+					return new Response(JSON.stringify(res), {
+						status: 200,
+						headers: {
+							"content-type": "application/json",
+							"x-request-id": res.requestId,
+						},
+					});
+				} catch (e) {
+					const err = e as Error & { statusCode?: number; code?: string };
+					const code = err.code ?? "UNKNOWN";
+					const status = err.statusCode ?? 500;
+					await alertJobFailure("reminders/send", status, code);
+					return new Response(
+						JSON.stringify({ code, message: err.message.slice(0, 200) }),
+						{ status, headers: { "content-type": "application/json" } },
+					);
+				}
+			},
+		},
+	},
+});

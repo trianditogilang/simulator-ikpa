@@ -1,4 +1,3 @@
-import { ClerkProvider } from "@clerk/tanstack-react-start";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import {
 	createRootRouteWithContext,
@@ -12,7 +11,10 @@ import { getAuthSessionFn } from "../server/access";
 
 import appCss from "../styles.css?url";
 
-const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim();
+// SEO (SEO-01): kata kunci "simulator ikpa" di depan judul dan deskripsi.
+const SITE_TITLE = "Simulator IKPA — Simulasi Penilaian IKPA Satker";
+const SITE_DESCRIPTION =
+	"Simulator IKPA untuk satuan kerja: simulasikan nilai Indikator Kinerja Pelaksanaan Anggaran (IKPA) sesuai PER-5/PB/2024, pantau risiko, dan kelola tenggat penting.";
 
 export const Route = createRootRouteWithContext<RouterContext>()({
 	beforeLoad: async () => ({
@@ -27,9 +29,13 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 				name: "viewport",
 				content: "width=device-width, initial-scale=1",
 			},
-			{
-				title: "Simulator Penilaian IKPA Satker",
-			},
+			{ title: SITE_TITLE },
+			{ name: "description", content: SITE_DESCRIPTION },
+			{ property: "og:type", content: "website" },
+			{ property: "og:locale", content: "id_ID" },
+			{ property: "og:url", content: "https://simulator.ikpa.web.id/" },
+			{ property: "og:title", content: SITE_TITLE },
+			{ property: "og:description", content: SITE_DESCRIPTION },
 		],
 		links: [
 			{
@@ -45,18 +51,20 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 	const body = (
 		<>
 			{children}
-			{process.env.NODE_ENV === "development" && <Agentation />}
-			<TanStackDevtools
-				config={{
-					position: "bottom-right",
-				}}
-				plugins={[
-					{
-						name: "Tanstack Router",
-						render: <TanStackRouterDevtoolsPanel />,
-					},
-				]}
-			/>
+			{import.meta.env.DEV && <Agentation />}
+			{import.meta.env.DEV && (
+				<TanStackDevtools
+					config={{
+						position: "bottom-right",
+					}}
+					plugins={[
+						{
+							name: "Tanstack Router",
+							render: <TanStackRouterDevtoolsPanel />,
+						},
+					]}
+				/>
+			)}
 		</>
 	);
 
@@ -66,13 +74,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 				<HeadContent />
 			</head>
 			<body>
-				{clerkPublishableKey ? (
-					<ClerkProvider publishableKey={clerkPublishableKey}>
-						{body}
-					</ClerkProvider>
-				) : (
-					body
-				)}
+				{body}
 				<Scripts />
 			</body>
 		</html>

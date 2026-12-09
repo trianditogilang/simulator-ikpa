@@ -15,11 +15,11 @@ import { getServerAuthSession } from "./auth-session.server";
 import {
 	getActiveReminderEvents,
 	getMockActiveReminderEvents,
-	getWorkdayCalendar,
 	type ActiveReminderEvent,
 	type ReminderDeliveryLogItem,
 	type ReminderRecipientItem,
 } from "./reminders/active-events.queries";
+import { loadWorkdayCalendar } from "./policy/workday.workflow";
 import {
 	resetReminderConfigToDefault,
 	upsertReminderConfig,
@@ -201,7 +201,7 @@ export const listOperatorRemindersFn = createServerFn({ method: "GET" })
 		const configs = await listReminderConfigs(db, access, targetOrgId, fy.id);
 
 		// 4. Calendar & Previews
-		const calendar = await getWorkdayCalendar(db, 2026);
+		const calendar = await loadWorkdayCalendar(db);
 		const previews = await Promise.all(
 			policies.map(async (p) => {
 				const cfg = configs.find((c) => c.reminderPolicyId === p.id);
@@ -310,9 +310,9 @@ export const listOperatorRemindersFn = createServerFn({ method: "GET" })
 			50,
 		);
 
-		let deliveries: ReminderDeliveryLogItem[] = [];
-		if (dbDeliveries.length > 0) {
-			deliveries = dbDeliveries.map((d) => {
+		// A satker without delivery history yet (new satker, demo sandbox) has
+		// an empty log; mock deliveries are only for the no-database branch.
+		const deliveries: ReminderDeliveryLogItem[] = dbDeliveries.map((d) => {
 				const pol = policies.find((p) => p.id === d.reminderPolicyId);
 				const polInfo = pol
 					? POLICY_INDICATOR_LABELS[pol.eventType] ?? {
@@ -356,10 +356,6 @@ export const listOperatorRemindersFn = createServerFn({ method: "GET" })
 					payloadJson: payload,
 				};
 			});
-		} else {
-			failIfProduction(true, "Reminder delivery records are unavailable in production.");
-			deliveries = getMockDeliveries();
-		}
 
 		const mappedPolicies = policies.map((p) => {
 			const info = POLICY_INDICATOR_LABELS[p.eventType] ?? {

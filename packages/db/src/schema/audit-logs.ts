@@ -17,6 +17,7 @@ export const auditLogs = pgTable(
 		orgId: uuid("org_id").references(() => organizations.id, {
 			onDelete: "set null",
 		}),
+		// SET NULL (migration 0011): deleting an account keeps its audit trail.
 		actorId: uuid("actor_id").references(() => users.id, {
 			onDelete: "set null",
 		}),

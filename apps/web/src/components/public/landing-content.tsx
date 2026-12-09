@@ -1,6 +1,7 @@
 ﻿import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 import { AuthCard } from "./auth-card";
+import { TryDemoButton } from "./try-demo-button";
 
 export type LandingContentProps = ComponentProps<"div">;
 
@@ -49,6 +50,8 @@ export function LandingContent({ className, ...props }: LandingContentProps) {
 								kelola tenggat penting IKPA satuan kerja Anda.
 							</p>
 						</div>
+
+						<TryDemoButton />
 
 						<div className="pt-2">
 							<p className="text-xs text-muted-foreground">

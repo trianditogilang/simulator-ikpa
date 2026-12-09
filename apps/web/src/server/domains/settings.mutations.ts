@@ -1,7 +1,7 @@
 import { assertOperatorOrgScope } from "@simulator-ikpa/access-control";
 import type { AccessResolution } from "@simulator-ikpa/contracts";
 import type { DbClient } from "@simulator-ikpa/db";
-import { fiscalYears, organizations } from "@simulator-ikpa/db/schema";
+import { fiscalYears, organizations, ruleSets } from "@simulator-ikpa/db/schema";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { writeAudit } from "../audit/write-audit";
@@ -66,6 +66,21 @@ export async function upsertFiscalYear(
 ) {
 	const data = upsertFiscalYearSchema.parse(input);
 	const { orgId: scoped } = assertOperatorOrgScope(access, orgId);
+
+	// Draft, retired, atau rule set tahun lain tidak boleh menjadi dasar skor satker (UAT-06).
+	const [ruleSet] = await db
+		.select({ id: ruleSets.id })
+		.from(ruleSets)
+		.where(
+			and(
+				eq(ruleSets.id, data.activeRuleSetId),
+				eq(ruleSets.year, data.year),
+				eq(ruleSets.status, "published"),
+			),
+		)
+		.limit(1);
+	if (!ruleSet)
+		throw new Error("Rule set harus berstatus published untuk tahun anggaran yang sama.");
 
 	const [existing] = await db
 		.select()

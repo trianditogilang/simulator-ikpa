@@ -36,6 +36,13 @@ const INDICATOR_META = [
 	{ key: "spm_dispensasi", label: "Dispensasi SPM", weight: 0 },
 ];
 
+/** Satker counted when the indicator is red (< 75) in its latest snapshot. */
+const RISK_FACTORS = [
+	{ key: "rpd_deviation", label: "Deviasi Hal III" },
+	{ key: "up_tup", label: "Revolving UP/TUP" },
+	{ key: "invoice_timeliness", label: "Tagihan SPM-LS" },
+];
+
 function AdminDashboardPage() {
 	const { dashboard: data, reminderPolicies } = Route.useLoaderData();
 	const mandatoryPolicies = (reminderPolicies.policies ?? []).filter(
@@ -46,7 +53,7 @@ function AdminDashboardPage() {
 	);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [statusFilter, setStatusFilter] = useState<
-		"all" | "danger" | "warning" | "safe"
+		"all" | "danger" | "warning" | "safe" | "kosong"
 	>("all");
 
 	const filteredSatkers = data.satkerSummaries.filter((satker) => {
@@ -110,11 +117,17 @@ function AdminDashboardPage() {
 							<span className="text-xs font-medium">Rata-rata IKPA Wilayah</span>
 							<Sparkles className="size-4 text-success" />
 						</div>
-						<p className="text-2xl font-bold text-success">
-							{data.averageScore.toFixed(2)} Poin
+						<p className="text-2xl font-bold text-foreground">
+							{data.averageScore === null ? "—" : `${data.averageScore.toFixed(2)} Poin`}
 						</p>
 						<p className="text-[11px] text-muted-foreground">
-							Kategori Sangat Baik (&gt;90)
+							{data.averageScore === null
+								? "Belum ada satker dengan snapshot nilai"
+								: `Dari ${data.totalSatkers - data.noDataSatkersCount} satker terdata${
+										data.noDataSatkersCount > 0
+											? ` · ${data.noDataSatkersCount} belum ada data`
+											: ""
+									}`}
 						</p>
 					</div>
 
@@ -154,15 +167,20 @@ function AdminDashboardPage() {
 						</span>
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
-						<span className="rounded-md bg-surface px-2.5 py-1 font-semibold text-foreground">
-							Deviasi Hal III: {data.riskySatkersCount > 0 ? "2 Satker" : "0 Satker"}
-						</span>
-						<span className="rounded-md bg-surface px-2.5 py-1 font-semibold text-foreground">
-							Revolving UP/TUP: {data.warningSatkersCount > 0 ? "1 Satker" : "0 Satker"}
-						</span>
-						<span className="rounded-md bg-surface px-2.5 py-1 font-semibold text-foreground">
-							Tagihan SPM-LS: 1 Satker
-						</span>
+						{RISK_FACTORS.map((factor) => (
+							<span
+								key={factor.key}
+								className="rounded-md bg-surface px-2.5 py-1 font-semibold text-foreground"
+							>
+								{factor.label}:{" "}
+								{
+									data.satkerSummaries.filter(
+										(s) => (s.indicators?.[factor.key] ?? 100) < 75,
+									).length
+								}{" "}
+								Satker
+							</span>
+						))}
 					</div>
 				</div>
 
@@ -282,6 +300,7 @@ function AdminDashboardPage() {
 								<option value="danger">Berisiko</option>
 								<option value="warning">Perlu Perhatian</option>
 								<option value="safe">Optimal</option>
+								<option value="kosong">Belum ada data</option>
 							</select>
 						</div>
 					</div>
@@ -323,7 +342,7 @@ function AdminDashboardPage() {
 											</td>
 											<td className="py-3.5">
 												<span className="font-bold text-foreground sm:text-sm">
-													{satker.score.toFixed(2)}
+													{satker.score === null ? "—" : satker.score.toFixed(2)}
 												</span>
 											</td>
 											<td className="py-3.5">
@@ -333,14 +352,18 @@ function AdminDashboardPage() {
 															? "bg-danger/10 text-danger"
 															: satker.status === "warning"
 																? "bg-warning/10 text-warning"
-																: "bg-success/10 text-success"
+																: satker.status === "kosong"
+																	? "bg-surface text-muted-foreground"
+																	: "bg-success/10 text-success"
 													}`}
 												>
 													{satker.status === "danger"
 														? "Berisiko Tinggi"
 														: satker.status === "warning"
 															? "Perlu Perhatian"
-															: "Sangat Baik"}
+															: satker.status === "kosong"
+																? "Belum ada data"
+																: "Sangat Baik"}
 												</span>
 											</td>
 											<td className="py-3.5 text-muted-foreground">

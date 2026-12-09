@@ -117,6 +117,8 @@ type FormattedNumberInputProps = Omit<
 	maxDecimals?: number;
 	max?: number;
 	min?: number;
+	/** Every current field is a non-negative amount or count (TSD, UAT-16). */
+	allowNegative?: boolean;
 	onChange?: (rawValue: string) => void;
 };
 
@@ -126,6 +128,7 @@ export function FormattedNumberInput({
 	allowDecimal = false,
 	maxDecimals,
 	max,
+	allowNegative = false,
 	onChange,
 	onKeyDown,
 	...rest
@@ -149,7 +152,11 @@ export function FormattedNumberInput({
 		caretRef.current = null;
 	});
 
-	const processInput = (typed: string, caret: number) => {
+	const processInput = (input: string, inputCaret: number) => {
+		const typed = allowNegative ? input : input.replace(/-/g, "");
+		const caret = inputCaret - (input.length - typed.length > 0
+			? (input.slice(0, inputCaret).match(/-/g) ?? []).length
+			: 0);
 		const textBeforeCaret = typed.slice(0, caret);
 		const hasCommaBeforeCaret = allowDecimal && textBeforeCaret.includes(",");
 		const intDigitsBefore = (

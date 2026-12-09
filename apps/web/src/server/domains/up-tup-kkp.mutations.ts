@@ -24,10 +24,15 @@ const upTupSchema = z.strictObject({
 	isSettled: z.boolean().optional(),
 });
 
+// TSD: kkp_usages.amount >= 0 (UAT-16).
+const nonNegativeDec182 = z
+	.string()
+	.regex(/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/, "Nilai KKP harus angka ≥ 0 dengan maksimal 2 desimal.");
+
 const kkpSchema = z.strictObject({
 	fiscalYearId: z.string().uuid(),
 	month: z.number().int().min(1).max(12),
-	amount: dec182,
+	amount: nonNegativeDec182,
 	usageDate: z.iso.date().nullable().optional(),
 });
 

@@ -1,4 +1,5 @@
 import {
+	check,
 	boolean,
 	index,
 	integer,
@@ -11,6 +12,7 @@ import {
 	uniqueIndex,
 	uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { fiscalYears } from "./fiscal-years";
 import { organizations, users } from "./identity";
 
@@ -204,6 +206,7 @@ export const outputReports = pgTable(
 		index("output_reports_status_idx").on(table.status),
 		index("output_reports_confirmed_idx").on(table.confirmed),
 		index("output_reports_deleted_at_idx").on(table.deletedAt),
+		check("output_reports_rvro_non_negative", sql`${table.rvro} >= 0`),
 	],
 );
 

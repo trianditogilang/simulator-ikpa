@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { assertOperatorOrgScope } from "@simulator-ikpa/access-control";
 import type { AccessResolution } from "@simulator-ikpa/contracts";
 import type { DbClient } from "@simulator-ikpa/db";
+import { logEvent } from "../request-log.server";
 import {
 	assessmentExclusionPolicies,
 	assessmentExclusionProposals,
@@ -71,6 +72,7 @@ export async function calculateAndPersistSnapshot(
 	params: CalculateParams,
 	meta: { actorId: string },
 ) {
+	const started = performance.now();
 	const { orgId } = assertOperatorOrgScope(access, params.orgId);
 
 	const [fy] = await db
@@ -176,7 +178,8 @@ export async function calculateAndPersistSnapshot(
 			.select()
 			.from(spmQ4)
 			.where(and(eq(spmQ4.fiscalYearId, fy.id), isNull(spmQ4.deletedAt))),
-		db.select().from(workdays).where(eq(workdays.year, fy.year)),
+		// Semua tahun: tenggat Desember bisa jatuh di Januari (UAT-08).
+		db.select().from(workdays),
 		db
 			.select()
 			.from(assessmentExclusionPolicies)
@@ -736,8 +739,8 @@ export async function calculateAndPersistSnapshot(
 		}
 	}
 
-	// ponytail: neon-http driver does not support transactions (throws "No transactions support in neon-http driver");
-	// sequential inserts are sufficient for dashboard read path; use Pool driver only if strict atomicity needed
+	// Simulation, overrides and snapshot commit together (pg Pool, MIG-01), so a
+	// failure never leaves a simulation without its snapshot.
 	const doPersist = async (tx: DbClient) => {
 		const [simulation] = await tx
 			.insert(simulations)
@@ -802,5 +805,10 @@ export async function calculateAndPersistSnapshot(
 		};
 	};
 
-	return doPersist(db as DbClient);
+	const persisted = await db.transaction((tx) => doPersist(tx as unknown as DbClient));
+	logEvent("calculation", {
+		simulationType: params.simulationType,
+		durationMs: Math.round(performance.now() - started),
+	});
+	return persisted;
 }
