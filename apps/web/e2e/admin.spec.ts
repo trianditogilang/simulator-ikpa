@@ -183,7 +183,7 @@ test.describe("F13-05 authenticated Admin KPPN", () => {
 		if ((policyText ?? "").includes("Rule set produksi belum tersedia")) {
 			await expect(policyMain.locator("button")).toHaveCount(0);
 		} else {
-			await expect(policyMain).toContainText("Rule Set Aktif Nasional");
+			await expect(policyMain).toContainText("Rule Set Aktif");
 		}
 
 		await gotoAdminPage(adminPage, "/admin-kppn/policy/reminders");

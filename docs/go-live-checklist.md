@@ -1,7 +1,7 @@
 # Go-live Checklist — Simulator IKPA
 
 **Current decision:** `NO-GO` — audit 2026-12-09: 10 dari 13 butir terbukti; 3
-butir dan 2 gate tambahan masih terbuka (lihat di bawah).
+butir dan 1 gate tambahan masih terbuka (lihat di bawah).
 
 - [x] Contract v2 and 24 V2-AC indexed.
 - [x] Typecheck, workspace unit/golden tests, lint, build, and local E2E smoke
@@ -62,7 +62,11 @@ butir dan 2 gate tambahan masih terbuka (lihat di bawah).
 ## Gate tambahan sebelum `GO`
 
 1. Ulang E2E Operator/Admin, integration, dan smoke pada commit rilis (UI
-   berubah selama UAT putaran 2).
+   berubah selama UAT putaran 2). Kode app `2a3ffc9` 2026-12-09 (DEVLOG Session
+   337): typecheck, unit, lint, build lulus; integration 115 + 2 skip; E2E
+   Operator 12/12, Admin 12/12 setelah assertion usang "Rule Set Aktif Nasional"
+   disamakan dengan UI UAT (`5e6b1d2`), smoke 2/2 — terhadap build produksi di
+   DB uji terpisah. **Selesai.** Ulang bila kode app berubah sebelum rilis.
 2. `VALIDATE CONSTRAINT` enam `*_non_negative` (migration 0010): VPS terbukti
    tanpa nilai negatif 2026-12-09; migration `0012_validate_non_negative_amounts`
    di-deploy VPS `23fd00b`, keenam constraint `convalidated = t`. **Selesai.**
