@@ -31,6 +31,14 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 
 ## Recent Sessions
 
+### Session 337 - 2026-12-09
+**Status:** F13-14 tetap Blocked — audit `docs/go-live-checklist.md` (permintaan pemilik)
+- **Hasil:** 8 dari 13 butir terbukti dengan rujukan bukti (DB uji terisolasi, E2E Operator/Admin, integration lintas tenant, replay reminder, VPS + backup restore, UAT `GO`). Terbuka: data residency (Gmail SMTP menunggu konfirmasi instansi), CI, latihan rollback/rotasi secret, parameter regulasi (22/74 `needs_verification`, approver belum bernama). Gate tambahan: ulang E2E pada commit rilis, VALIDATE 0010, performa di VPS, libur 2026–2027 + pembersihan data uji UAT.
+- **Temuan baru:** Quality Gate PR #1 gagal sejak 2026-12-06 (`b50254d`, terakhir hijau `5f55e8c`) hanya di langkah Dependency audit: 3 high produksi — `ws` 8.21.3 (via `jsdom`/`@tanstack/devtools-event-bus`, fix non-breaking), `unzipper` 0.10.14 via `exceljs` 4.4.0 (saran npm = downgrade `exceljs` 1.7.0, breaking). Integration di CI lulus; Production build dan E2E smoke di CI dilewati.
+- **Verifikasi audit:** dokumen saja; `gh run list`/`gh run view`, `npm audit --omit=dev --json`, `npm ls ws unzipper`.
+- **Perbaikan Dependency audit (pemilik setuju):** `ws` 8.21.3 → 8.23.1 (`npm update`, transitif `jsdom`/devtools); `unzipper` 0.10.14 → 0.12.5 lewat `overrides` `exceljs` di `package.json` root (aplikasi memakai `xlsx.load`/`writeBuffer`, bukan pembaca streaming yang memakai `unzipper`). `unzipper` 0.12 me-`require` `@aws-sdk/client-s3` hanya di pembaca S3 → `build.rolldownOptions.external` di `vite.config.ts`; bundle tetap memanggilnya secara lazy di dalam fungsi. Catatan: npm 12 menolak tarball dari registry lain (`allow-remote` default `none`), jadi `npm ci --registry=<lain>` mengosongkan `node_modules`; pakai registry bawaan.
+- **Verifikasi perbaikan:** `npm audit --omit=dev --audit-level=high` exit 0 (sisa 12 moderate); `npm ci --dry-run` 0; typecheck 0; unit semua workspace (web 157); lint 0 error; build 0; XLSX tulis + baca lewat bundle `.output` berhasil; integration DB uji terpisah `simulator_ikpa_demo_test` (migrate + seed, dihapus) 115 + 2 skip. Belum: Quality Gate GitHub (setelah push).
+
 ### Session 336 - 2026-12-08
 **Status:** UIFIX-01 Completed — terverifikasi VPS `742aef8`
 - **Permintaan pemilik:** ikon keluar bermakna sama tetapi panah ke kiri. Keputusan pemilik: hanya 2 ikon yang ada (`auth-card.tsx`, `access-pending.tsx`); tombol teks di menu Operator/Admin tidak diubah, sehingga glob operator-freeze tidak tersentuh. Ikon `LogOut` yang sama dicerminkan dengan `-scale-x-100` (tanpa ikon/dependency baru).
