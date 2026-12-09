@@ -32,9 +32,10 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 ## Recent Sessions
 
 ### Session 336 - 2026-12-08
-**Status:** UIFIX-01 In Progress — lulus lokal, menunggu deploy dan cek VPS
+**Status:** UIFIX-01 Completed — terverifikasi VPS `742aef8`
 - **Permintaan pemilik:** ikon keluar bermakna sama tetapi panah ke kiri. Keputusan pemilik: hanya 2 ikon yang ada (`auth-card.tsx`, `access-pending.tsx`); tombol teks di menu Operator/Admin tidak diubah, sehingga glob operator-freeze tidak tersentuh. Ikon `LogOut` yang sama dicerminkan dengan `-scale-x-100` (tanpa ikon/dependency baru).
 - **Verifikasi:** typecheck 0; unit semua workspace (web 157); lint 0 error; build 0; CSS build memuat `.-scale-x-100` (`scale: -1 1`). Ikon belum dilihat di browser (butuh sesi login) — dicek di VPS setelah deploy. Integration tidak dijalankan (hanya kelas CSS).
+- **VPS `742aef8` (deploy pemilik 2026-12-09, migrate tanpa perubahan):** CSS memuat `.-scale-x-100`; sesi "Coba Demo" di browser bawaan → kartu sesi halaman depan, ikon tombol "Keluar dari Sesi" `scale: -1 1`, panah menunjuk ke kiri (screenshot). Halaman Menunggu Persetujuan tidak dibuka di VPS (butuh akun tanpa akses; komponen dan kelas sama).
 
 ### Session 335 - 2026-12-08
 **Status:** F13-13 Completed — UAT `GO` setelah UAT-17 terverifikasi VPS `d271c74`
