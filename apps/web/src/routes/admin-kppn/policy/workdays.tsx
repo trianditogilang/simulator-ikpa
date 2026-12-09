@@ -74,7 +74,12 @@ function AdminWorkdaysPage() {
 
 	const pick = (date: string) => {
 		const entry = byDate.get(date);
-		setForm(entry ?? { date, isHoliday: !isWeekend(date), description: "" });
+		// Only the editable fields: the server schema rejects extra keys such as updatedAt.
+		setForm(
+			entry
+				? { date: entry.date, isHoliday: entry.isHoliday, description: entry.description }
+				: { date, isHoliday: !isWeekend(date), description: "" },
+		);
 		setMessage(null);
 	};
 

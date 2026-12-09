@@ -154,8 +154,34 @@ Seluruh jadwal berikut adalah baseline desain produk. PER-5/PB/2024 mengatur pro
 | REM-010 | `spm_dispensation_risk` | Recommended; H-30/H-14/H-7 akhir tahun | PRD/FSD baseline | needs_verification | Admin KPPN Regulatory Approver | Sinkron dengan langkah akhir tahun berjalan |
 | REM-011 | `dipa_revision_threshold` | Optional; event revisi ke-1/ke-2 | PRD/FSD baseline; threshold score didukung S3 | needs_verification | Admin KPPN Regulatory Approver | Definisi eligibility revisi final |
 | REM-012 | `ikpa_weekly_digest` | Optional; Senin 07.00 WIB | PRD/FSD baseline | needs_verification | Admin KPPN Regulatory Approver | Kebijakan internal, timezone, recipient |
-| REM-013 | Kalender hari kerja 2026 | Belum ada dataset kalender yang disetujui di repo | PRD/FSD/TSD requirement | needs_verification | Admin KPPN Regulatory Approver | Import/approval kalender resmi dan versioning F0-04 |
+| REM-013 | Kalender hari kerja 2026 | Sumber SKB 3 Menteri 2026 dan 2027 tercatat di §4.1; cuti bersama dihitung libur (keputusan pemilik 2026-12-09) | SKB 3 Menteri (§4.1) | needs_verification | Admin KPPN Regulatory Approver | Production terisi 2026-12-09 kecuali keterangan 20-03/21-03 2026 (menunggu perbaikan editor); `verified` setelah itu |
 | REM-014 | Required recipients | Belum ditetapkan per event | PRD/FSD policy model | needs_verification | Admin KPPN Regulatory Approver | Daftar role/email-group yang sah dan dasar penetapan |
+
+### 4.1 Kalender hari kerja resmi 2026–2027
+
+Sumber: SKB Menteri Agama, Menteri Ketenagakerjaan, dan Menteri PANRB tentang
+Hari Libur Nasional dan Cuti Bersama — 2026: Nomor 1497/2/5 Tahun 2025 (19 September
+2025, 17 libur + 8 cuti bersama); 2027: Nomor 1205/3/2 Tahun 2026 (15 September 2026,
+18 libur + 8 cuti bersama), diumumkan di setneg.go.id. **Keputusan pemilik
+2026-12-09:** cuti bersama dihitung libur untuk tenggat IKPA (H+17 tagihan, Output 5 HK,
+GUP/PTUP). Admin mengisinya di Kalender Hari Kerja (`/admin-kppn/policy/workdays`) supaya
+setiap perubahan tercatat di audit. Libur Sabtu/Minggu tidak mengubah hitungan hari kerja
+dan boleh dilewati.
+
+**2026 — koreksi data seed:** tambah 19-03 "Hari Suci Nyepi (Tahun Baru Saka 1948)";
+ubah keterangan 20-03 menjadi "Cuti bersama Idulfitri 1447 H" dan 21-03 menjadi
+"Idulfitri 1447 H". **Cuti bersama 2026:** 16-02 Imlek 2577; 18-03 Nyepi; 23-03 dan
+24-03 Idulfitri 1447 H; 15-05 Kenaikan Yesus Kristus; 28-05 Iduladha 1447 H; 24-12 Natal.
+
+**2027 — libur nasional pada hari kerja:** 01-01 Tahun Baru 2027; 05-01 Isra Mikraj
+(1448 H); 08-03 Hari Suci Nyepi (Saka 1949); 10-03 dan 11-03 Idulfitri 1448 H; 26-03 Wafat
+Yesus Kristus; 06-05 Kenaikan Yesus Kristus; 17-05 Iduladha 1448 H; 20-05 Waisak 2571 BE;
+01-06 Hari Lahir Pancasila; 17-08 Proklamasi Kemerdekaan. Akhir pekan (tidak wajib): 06-02
+Imlek 2578, 28-03 Paskah, 01-05 Hari Buruh, 06-06 Tahun Baru Islam 1449 H, 15-08 Maulid
+Nabi, 25-12 Natal, 26-12 Isra Mikraj (1449 H; dua Isra Mikraj dalam 2027 benar karena tahun
+hijriah ±11 hari lebih pendek). **Cuti bersama 2027:** 05-02 Imlek 2578; 09-03, 12-03, dan
+15-03 Idulfitri 1448 H; 25-03 Wafat Yesus Kristus; 18-05 Iduladha 1448 H; 19-05 Waisak
+2571 BE; 24-12 Natal.
 
 ## 5. Edge Case yang Harus Diputuskan
 
