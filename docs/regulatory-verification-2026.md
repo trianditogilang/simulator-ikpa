@@ -154,7 +154,7 @@ Seluruh jadwal berikut adalah baseline desain produk. PER-5/PB/2024 mengatur pro
 | REM-010 | `spm_dispensation_risk` | Recommended; H-30/H-14/H-7 akhir tahun | PRD/FSD baseline | needs_verification | Admin KPPN Regulatory Approver | Sinkron dengan langkah akhir tahun berjalan |
 | REM-011 | `dipa_revision_threshold` | Optional; event revisi ke-1/ke-2 | PRD/FSD baseline; threshold score didukung S3 | needs_verification | Admin KPPN Regulatory Approver | Definisi eligibility revisi final |
 | REM-012 | `ikpa_weekly_digest` | Optional; Senin 07.00 WIB | PRD/FSD baseline | needs_verification | Admin KPPN Regulatory Approver | Kebijakan internal, timezone, recipient |
-| REM-013 | Kalender hari kerja 2026 | Sumber SKB 3 Menteri 2026 dan 2027 tercatat di §4.1; cuti bersama dihitung libur (keputusan pemilik 2026-12-09) | SKB 3 Menteri (§4.1) | needs_verification | Admin KPPN Regulatory Approver | Production terisi 2026-12-09 kecuali keterangan 20-03/21-03 2026 (menunggu perbaikan editor); `verified` setelah itu |
+| REM-013 | Kalender hari kerja 2026 | Sumber SKB 3 Menteri 2026 dan 2027 tercatat di §4.1; cuti bersama dihitung libur (keputusan pemilik 2026-12-09) | SKB 3 Menteri (§4.1) | verified | Admin KPPN Regulatory Approver | Production terisi sesuai §4.1 pada 2026-12-09 (VPS `330a157`): 2026 = 24 tanggal/240 hari kerja, 2027 = 19 tanggal/242 hari kerja |
 | REM-014 | Required recipients | Belum ditetapkan per event | PRD/FSD policy model | needs_verification | Admin KPPN Regulatory Approver | Daftar role/email-group yang sah dan dasar penetapan |
 
 ### 4.1 Kalender hari kerja resmi 2026–2027
@@ -238,7 +238,7 @@ Fitur UI dummy, prototype, dan development lokal boleh berjalan dengan parameter
 | UP/TUP dan KKP | 5 | 1 |
 | Capaian Output | 6 | 1 |
 | Dispensasi SPM | 6 | 0 |
-| Reminder dan kalender | 0 | 14 |
-| **Total** | **44** | **22** |
+| Reminder dan kalender | 1 | 13 |
+| **Total** | **45** | **21** |
 
 Angka ringkasan hanya menghitung baris register parameter; edge case dan checklist approval tidak dihitung sebagai parameter terpisah.

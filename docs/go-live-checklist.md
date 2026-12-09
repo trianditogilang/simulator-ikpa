@@ -55,9 +55,10 @@ butir dan 1 gate tambahan masih terbuka (lihat di bawah).
       pemilik (OTP dapat masuk Spam, event Dispensasi/Revisi DIPA di luar
       cakupan).
 - [ ] 2026 regulatory parameters have source and approver recorded.
-      22 dari 74 parameter di `docs/regulatory-verification-2026.md` masih
+      21 dari 74 parameter di `docs/regulatory-verification-2026.md` masih
       `needs_verification` (REG-004, REV-005, DEV-004, ABS-006, KON-006,
-      TAG-003, UPT-006, OUT-004, REM-001..014); approver belum bernama.
+      TAG-003, UPT-006, OUT-004, REM-001..012, REM-014); approver belum bernama.
+      REM-013 (kalender) `verified` 2026-12-09: SKB 2026/2027 diisi di production.
 
 ## Gate tambahan sebelum `GO`
 
@@ -77,7 +78,8 @@ butir dan 1 gate tambahan masih terbuka (lihat di bawah).
    `EXPLAIN ANALYZE` < 0,4 ms dengan index; 170 permintaan serentak × 6 ke `/` dan
    `/sign-in` 1.020/1.020 `200`, p50 285 ms, p95 603 ms, app 124,5 MiB.
    **Selesai.** Batas: seed 1 satker; halaman yang perlu login tidak dibebani.
-4. Admin melengkapi libur/cuti bersama 2026–2027 sesuai SKB, dan data uji UAT
+4. Admin melengkapi libur/cuti bersama 2026–2027 sesuai SKB (**selesai** 2026-12-09,
+   VPS `330a157`, cuti bersama dihitung libur — keputusan pemilik), dan data uji UAT
    dibersihkan sebelum satker diundang (keputusan pemilik Session 329; draft
    rule set `2026.2-uji` tidak dapat dihapus dan tidak dipakai skor).
 
