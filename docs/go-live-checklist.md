@@ -1,7 +1,8 @@
 # Go-live Checklist — Simulator IKPA
 
-**Current decision:** `NO-GO` — audit 2026-12-09: 10 dari 13 butir terbukti; 3
-butir dan 1 gate tambahan masih terbuka (lihat di bawah).
+**Current decision:** `NO-GO` — audit 2026-12-09: 11 dari 13 butir terbukti; 2
+butir masih terbuka (data residency, parameter regulasi), keempat gate tambahan
+selesai (lihat di bawah).
 
 - [x] Contract v2 and 24 V2-AC indexed.
 - [x] Typecheck, workspace unit/golden tests, lint, build, and local E2E smoke
@@ -17,6 +18,9 @@ butir dan 1 gate tambahan masih terbuka (lihat di bawah).
       di laptop pemilik); browser tanpa host pihak ketiga (MIG-02). **Terbuka:**
       pengecualian Gmail SMTP (ADR-008, Amandemen SMTP) memproses isi email dan
       alamat penerima di luar Indonesia — menunggu konfirmasi aturan instansi.
+      2026-12-09: opsi SMTP Indonesia dibandingkan (tidak ada yang gratis;
+      KIRIM.EMAIL ±Rp300.000/tahun) → **pemilik tetap memakai Gmail**; butir ini
+      dicentang setelah instansi memberi izin tertulis.
 - [x] Authenticated Operator and Admin E2E pass on desktop and mobile on the
       ADR-008 stack (Better Auth + self-hosted PostgreSQL).
       `run-f13-04-e2e.mjs` dan `run-f13-05-e2e.mjs` 12/12 Chromium + Mobile
@@ -58,6 +62,7 @@ butir dan 1 gate tambahan masih terbuka (lihat di bawah).
       21 dari 74 parameter di `docs/regulatory-verification-2026.md` masih
       `needs_verification` (REG-004, REV-005, DEV-004, ABS-006, KON-006,
       TAG-003, UPT-006, OUT-004, REM-001..012, REM-014); approver belum bernama.
+      Lembar keputusan untuk approver: `docs/lembar-keputusan-parameter-2026.md`.
       REM-013 (kalender) `verified` 2026-12-09: SKB 2026/2027 diisi di production.
 
 ## Gate tambahan sebelum `GO`
@@ -82,5 +87,9 @@ butir dan 1 gate tambahan masih terbuka (lihat di bawah).
    VPS `330a157`, cuti bersama dihitung libur — keputusan pemilik), dan data uji UAT
    dibersihkan sebelum satker diundang (keputusan pemilik Session 329; draft
    rule set `2026.2-uji` tidak dapat dihapus dan tidak dipakai skor).
+   Inventaris baca-saja VPS 2026-12-09: sisa uji hanya 2 akun tanpa akses (uji
+   AC-03), 1 permintaan akses `rejected`, dan draft `2026.2-uji`; tanpa import job
+   uji. **Keputusan pemilik: semua dibiarkan sebagai residual yang diterima.**
+   **Selesai.**
 
 Do not change this decision to `GO` from a local smoke run alone.

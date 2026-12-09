@@ -216,6 +216,9 @@ Fitur UI dummy, prototype, dan development lokal boleh berjalan dengan parameter
 
 ## 7. Checklist Approval Produksi
 
+Keputusan approver untuk 21 parameter `needs_verification` dikumpulkan lewat
+`docs/lembar-keputusan-parameter-2026.md` (nilai production per 2026-12-09).
+
 - [ ] Admin KPPN/approver mengonfirmasi sumber pusat yang berlaku untuk TA 2026.
 - [ ] Seluruh baris scoring dan eligibility berstatus `verified`.
 - [ ] Edge case F0-03 sampai F0-06 sudah menjadi ADR yang disetujui.
