@@ -14,7 +14,8 @@ import {
 import { planDeliveries } from "@simulator-ikpa/policy-reminder";
 import { assertLoopbackUrl } from "./auth-fixture.mjs";
 import { parseImportFile } from "../apps/web/src/server/import/parser.ts";
-import { getActiveReminderEvents, getWorkdayCalendar } from "../apps/web/src/server/reminders/active-events.queries.ts";
+import { getActiveReminderEvents } from "../apps/web/src/server/reminders/active-events.queries.ts";
+import { loadWorkdayCalendar } from "../apps/web/src/server/policy/workday.workflow.ts";
 import { calculateAndPersistSnapshot } from "../apps/web/src/server/simulation/calculate.ts";
 import { buildOperatorXlsxBuffer } from "../apps/web/src/server/exports/operator-xlsx.ts";
 
@@ -89,8 +90,9 @@ function summarizePlan(value) {
 }
 
 async function collectQueryPlan(name, query, params) {
-	const result = await pool.query(`EXPLAIN (FORMAT JSON) ${query}`, params);
-	return { name, nodes: summarizePlan(result.rows[0]?.["QUERY PLAN"]) };
+	const result = await pool.query(`EXPLAIN (ANALYZE, FORMAT JSON) ${query}`, params);
+	const plan = result.rows[0]?.["QUERY PLAN"];
+	return { name, executionMs: plan?.[0]?.["Execution Time"] ?? null, nodes: summarizePlan(plan) };
 }
 
 async function main() {
@@ -226,7 +228,7 @@ async function main() {
 		};
 	}, 3);
 
-	const calendar = await getWorkdayCalendar(db, 2026);
+	const calendar = await loadWorkdayCalendar(db);
 	const schedulerBatch = await benchmark(async () => {
 		const events = await getActiveReminderEvents(db, target.orgId, target.fiscalYearId);
 		const planned = planDeliveries({
