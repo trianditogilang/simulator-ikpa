@@ -1,7 +1,7 @@
 # Go-live Checklist — Simulator IKPA
 
 **Current decision:** `NO-GO` — audit 2026-12-09: 10 dari 13 butir terbukti; 3
-butir dan 3 gate tambahan masih terbuka (lihat di bawah).
+butir dan 2 gate tambahan masih terbuka (lihat di bawah).
 
 - [x] Contract v2 and 24 V2-AC indexed.
 - [x] Typecheck, workspace unit/golden tests, lint, build, and local E2E smoke
@@ -67,7 +67,11 @@ butir dan 3 gate tambahan masih terbuka (lihat di bawah).
    tanpa nilai negatif 2026-12-09; migration `0012_validate_non_negative_amounts`
    di-deploy VPS `23fd00b`, keenam constraint `convalidated = t`. **Selesai.**
 3. Ukur ulang performa di VPS (F13-07 diukur di Neon; DEVLOG Session 290 meminta
-   production-load/`EXPLAIN ANALYZE` sebelum GO).
+   production-load/`EXPLAIN ANALYZE` sebelum GO). VPS `bd75efb` 2026-12-09 (DEVLOG
+   Session 337): runner F13-07 di DB terpisah — kalkulasi median 22,6 ms, query
+   `EXPLAIN ANALYZE` < 0,4 ms dengan index; 170 permintaan serentak × 6 ke `/` dan
+   `/sign-in` 1.020/1.020 `200`, p50 285 ms, p95 603 ms, app 124,5 MiB.
+   **Selesai.** Batas: seed 1 satker; halaman yang perlu login tidak dibebani.
 4. Admin melengkapi libur/cuti bersama 2026–2027 sesuai SKB, dan data uji UAT
    dibersihkan sebelum satker diundang (keputusan pemilik Session 329; draft
    rule set `2026.2-uji` tidak dapat dihapus dan tidak dipakai skor).
