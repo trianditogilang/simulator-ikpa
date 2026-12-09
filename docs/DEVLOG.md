@@ -32,7 +32,7 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 ## Recent Sessions
 
 ### Session 337 - 2026-12-09
-**Status:** F13-14 tetap Blocked — audit `docs/go-live-checklist.md` (permintaan pemilik)
+**Status:** F13-14 tetap Blocked — audit `docs/go-live-checklist.md`, VALIDATE 0010, latihan rollback + rotasi secret
 - **Hasil:** 8 dari 13 butir terbukti dengan rujukan bukti (DB uji terisolasi, E2E Operator/Admin, integration lintas tenant, replay reminder, VPS + backup restore, UAT `GO`). Terbuka: data residency (Gmail SMTP menunggu konfirmasi instansi), CI, latihan rollback/rotasi secret, parameter regulasi (22/74 `needs_verification`, approver belum bernama). Gate tambahan: ulang E2E pada commit rilis, VALIDATE 0010, performa di VPS, libur 2026–2027 + pembersihan data uji UAT.
 - **Temuan baru:** Quality Gate PR #1 gagal sejak 2026-12-06 (`b50254d`, terakhir hijau `5f55e8c`) hanya di langkah Dependency audit: 3 high produksi — `ws` 8.21.3 (via `jsdom`/`@tanstack/devtools-event-bus`, fix non-breaking), `unzipper` 0.10.14 via `exceljs` 4.4.0 (saran npm = downgrade `exceljs` 1.7.0, breaking). Integration di CI lulus; Production build dan E2E smoke di CI dilewati.
 - **Verifikasi audit:** dokumen saja; `gh run list`/`gh run view`, `npm audit --omit=dev --json`, `npm ls ws unzipper`.
@@ -41,6 +41,8 @@ Catatan pengembangan kronologis. Tambahkan entri terbaru tepat di bawah bagian i
 - **VPS `6ffb56e` (deploy pemilik, backup dulu, migrate tanpa perubahan):** query nilai negatif di keenam tabel = 0; ekspor "Unduh Laporan (XLSX)" sandbox demo membuat berkas `.xlsx` (klik unduhan di-stub, berkas tidak disimpan) → `unzipper` 0.12.5 berjalan di production.
 - **VALIDATE 0010:** migration manual `0012_validate_non_negative_amounts` (terdaftar di `_journal.json`) memvalidasi enam `*_non_negative`. Verifikasi: `check:migrations` lulus; typecheck 0; unit (web 157); lint 0 error; build 0; DB uji terpisah migrate 0000–0012 → keenam constraint `convalidated = t`, seed, integration 115 + 2 skip tanpa `-mock`, DB dihapus.
 - **VPS `23fd00b` (deploy pemilik, backup dulu):** migrate menerapkan 0012; keenam `*_non_negative` `convalidated = t`; dashboard Operator sandbox demo terbuka tanpa error console.
+- **Latihan rollback (VPS, dijalankan pemilik, backup dulu):** `23fd00b` → `0cf694f` (`checkout` + `build` + `up -d`) 3,7 dtk; ikon "Keluar dari Sesi" tanpa `-scale-x-100` (versi lama). Maju kembali ke `10ba43d` 4,5 dtk termasuk menunggu `200`; ikon `scale: -1 1`. Cepat karena image kedua versi ada di build cache — versi yang belum pernah di-build butuh `npm ci` + build (menit). `curl` langsung setelah `up -d` sempat `502` (app masih booting), jadi §5 menunggu 200. Skema 0010–0012 kompatibel dengan kode lama, tanpa restore DB.
+- **Latihan rotasi secret (§5a baru di `docs/deployment-vps.md`, tanpa secret tampil):** `JOB_SECRET` — Bearer baru `exit=0`, token salah `401`; `POSTGRES_PASSWORD` — `ALTER ROLE`, sandi baru diterima (`select 1`), sandi lama `password authentication failed`, sesi app terbaca dari DB; `BETTER_AUTH_SECRET` (`auth_two_factors` = 0) — sesi demo lama `get-session` = `null`, "Coba Demo" baru masuk `/operator/dashboard`. Setiap langkah `HTTP/2 200` dan 0 baris error di log app. `SMTP_PASSWORD` tidak dirotasi (Gmail menunggu konfirmasi instansi). Butir checklist latihan dicentang → 10/13.
 
 ### Session 336 - 2026-12-08
 **Status:** UIFIX-01 Completed — terverifikasi VPS `742aef8`

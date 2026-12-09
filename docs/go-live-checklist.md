@@ -1,7 +1,7 @@
 # Go-live Checklist — Simulator IKPA
 
-**Current decision:** `NO-GO` — audit 2026-12-09: 9 dari 13 butir terbukti; 4
-butir dan 4 gate tambahan masih terbuka (lihat di bawah).
+**Current decision:** `NO-GO` — audit 2026-12-09: 10 dari 13 butir terbukti; 3
+butir dan 3 gate tambahan masih terbuka (lihat di bawah).
 
 - [x] Contract v2 and 24 V2-AC indexed.
 - [x] Typecheck, workspace unit/golden tests, lint, build, and local E2E smoke
@@ -42,12 +42,14 @@ butir dan 4 gate tambahan masih terbuka (lihat di bawah).
       Production `https://simulator.ikpa.web.id` (Session 329): TLS, UFW
       22/80/443, backup harian dengan `pg_restore` ke `restore_test` cocok;
       CSRF, rate limit, HSTS terbukti `curl` (Session 331).
-- [ ] Observability, alert, rollback, and secret-rotation drills pass.
+- [x] Observability, alert, rollback, and secret-rotation drills pass.
       Alert lulus di VPS (DB dimatikan → email `ALERT_EMAIL`, F13-11).
-      **Terbuka:** rollback (`docs/deployment-vps.md` §5) dan pemulihan `--clean`
-      ke DB utama hanya terdokumentasi, belum dilatih; tidak ada prosedur atau
-      latihan rotasi secret (`BETTER_AUTH_SECRET`, `JOB_SECRET`,
-      `POSTGRES_PASSWORD`, `SMTP_PASSWORD`).
+      Latihan VPS 2026-12-09 (DEVLOG Session 337): rollback `23fd00b` →
+      `0cf694f` 3,7 dtk dan maju kembali ke `10ba43d` 4,5 dtk sampai 200 (ikon
+      keluar membuktikan versi); rotasi `JOB_SECRET`, `POSTGRES_PASSWORD`,
+      `BETTER_AUTH_SECRET` sesuai `docs/deployment-vps.md` §5a. Tidak dilatih:
+      `SMTP_PASSWORD` (Gmail menunggu konfirmasi instansi) dan pemulihan
+      `--clean` ke DB utama (restore terbukti ke `restore_test`).
 - [x] UAT report has no unresolved Blocked/Needs Fix criteria.
       `docs/uat-report.md` `Completed / GO` 2026-12-08; residual diterima
       pemilik (OTP dapat masuk Spam, event Dispensasi/Revisi DIPA di luar

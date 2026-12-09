@@ -108,6 +108,45 @@ docker compose up -d --force-recreate scheduler   # wajib bila crontab di docker
 Rollback aplikasi: `git checkout <commit-sebelumnya>`, lalu `docker compose build app && docker compose up -d`.
 Bila migration baru sudah mengubah skema, pulihkan juga database dari backup
 sebelum update (§6). Kembali ke branch: `git checkout staging`.
+Migration yang hanya menambah atau memvalidasi constraint (0010–0012) tidak perlu
+dipulihkan: kode lama tetap berjalan di atas skema baru.
+App butuh beberapa detik untuk boot (Caddy menjawab `502` sementara); tunggu dengan
+`until curl -sfo /dev/null https://simulator.ikpa.web.id; do sleep 1; done`.
+Latihan 2026-12-09: mundur 3,7 dtk, maju kembali 4,5 dtk (image dari build cache).
+
+## 5a. Rotasi secret
+
+Simpan salinan `.env` dulu dan hapus setelah selesai (berisi secret lama):
+`cp -p .env ~/env.bak`. Rotasi bila secret bocor, orang yang memegangnya
+berganti, atau setahun sekali. Tidak ada secret yang ditampilkan di terminal.
+
+```bash
+rot() { sed -i "s|^$1=.*|$1=$2|" .env; }   # ganti satu baris .env
+
+# JOB_SECRET — app + scheduler dibuat ulang; tanpa dampak bagi pengguna.
+rot JOB_SECRET "$(openssl rand -hex 32)" && docker compose up -d
+docker compose exec -T scheduler sh -c 'wget -q -O- --header "Authorization: Bearer $JOB_SECRET" --post-data "" http://app:3000/api/jobs/import/process; echo " exit=$?"'
+
+# BETTER_AUTH_SECRET — semua sesi dan perangkat tepercaya gugur, semua orang
+# login ulang + OTP perangkat baru. Aman karena TOTP dimatikan (cek dulu = 0).
+docker compose exec -T db psql -U ikpa -d simulator_ikpa -tAc "SELECT count(*) FROM auth_two_factors"
+rot BETTER_AUTH_SECRET "$(openssl rand -hex 32)" && docker compose up -d
+
+# POSTGRES_PASSWORD — ubah di database dulu (socket lokal container tanpa sandi),
+# lalu .env; db dan app dibuat ulang (jeda beberapa detik).
+P=$(openssl rand -hex 24)
+docker compose exec -T db psql -U ikpa -d simulator_ikpa -c "ALTER USER ikpa PASSWORD '$P'" && rot POSTGRES_PASSWORD "$P" && unset P && docker compose up -d
+docker compose run --rm migrate          # tersambung dengan sandi baru
+```
+
+`SMTP_PASSWORD`: buat App Password baru di akun Google pengirim, isi dengan
+`read -rsp 'App Password Gmail: ' P; echo; rot SMTP_PASSWORD "${P// /}"; unset P`,
+`docker compose up -d`, uji login SMTP (§4), lalu cabut App Password lama di Google.
+
+Setelah tiap rotasi: `curl -sI https://simulator.ikpa.web.id | head -1` = 200 dan
+`docker compose logs --since 5m app | grep -ci error` tidak bertambah. Gagal →
+`cp -p ~/env.bak .env && docker compose up -d` (untuk `POSTGRES_PASSWORD`,
+kembalikan juga sandi lama dengan `ALTER USER`). Selesai → `rm ~/env.bak`.
 
 ## 6. Backup dan restore
 
