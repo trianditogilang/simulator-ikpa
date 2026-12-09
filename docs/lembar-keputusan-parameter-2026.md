@@ -71,6 +71,13 @@ Saya telah memeriksa nilai di atas dan menyetujui keputusan yang tertera.
 | Tanggal | |
 | Tanda tangan | |
 
+## Hasil keputusan — 2026-12-09
+
+Pemilik produk menyatakan seluruh nilai di Bagian A dan B1 **disetujui** sebagaimana
+tercantum, dan reminder di Bagian B2 **tidak dipakai** untuk saat ini; tanpa surat
+resmi. Bila kelak diperlukan pembaruan, pemilik memperbarui fitur/nilai lewat aplikasi.
+Status ke-21 parameter di register: `accepted_by_owner`.
+
 ## Tindak lanjut (diisi tim proyek)
 
 Setelah lembar ditandatangani: status tiap ID di `docs/regulatory-verification-2026.md`

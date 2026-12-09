@@ -1,8 +1,10 @@
 # Go-live Checklist — Simulator IKPA
 
-**Current decision:** `NO-GO` — audit 2026-12-09: 11 dari 13 butir terbukti; 2
-butir masih terbuka (data residency, parameter regulasi), keempat gate tambahan
-selesai (lihat di bawah).
+**Current decision:** `GO` — 2026-12-09, keputusan pemilik produk. 13 dari 13 butir
+dan keempat gate tambahan selesai; dua butir terakhir (Gmail SMTP dan 21 parameter)
+diterima pemilik sebagai risiko yang disadari, tanpa surat resmi instansi. Residual
+diterima: Gmail di luar Indonesia, 21 parameter `accepted_by_owner`, sisa data uji
+UAT, OTP dapat masuk Spam.
 
 - [x] Contract v2 and 24 V2-AC indexed.
 - [x] Typecheck, workspace unit/golden tests, lint, build, and local E2E smoke
@@ -12,15 +14,16 @@ selesai (lihat di bawah).
       Amandemen DoD 2026-12-06: staging = `docker compose` lokal. Setiap
       verifikasi membuat DB uji `simulator_ikpa_demo_test`, migrate + seed, lalu
       menghapusnya (terakhir DEVLOG Session 335); CI migrate + seed DB kosong.
-- [ ] No service outside Indonesia stores or processes application data
+- [x] No service outside Indonesia stores or processes application data
       (ADR-008 inventory verified after MIG-01..MIG-07).
       Aplikasi, database, dan backup ada di VPS Tencent Indonesia (salinan backup
       di laptop pemilik); browser tanpa host pihak ketiga (MIG-02). **Terbuka:**
       pengecualian Gmail SMTP (ADR-008, Amandemen SMTP) memproses isi email dan
       alamat penerima di luar Indonesia — menunggu konfirmasi aturan instansi.
       2026-12-09: opsi SMTP Indonesia dibandingkan (tidak ada yang gratis;
-      KIRIM.EMAIL ±Rp300.000/tahun) → **pemilik tetap memakai Gmail**; butir ini
-      dicentang setelah instansi memberi izin tertulis.
+      KIRIM.EMAIL ±Rp300.000/tahun) → **pemilik tetap memakai Gmail**. Pemilik
+      menyatakan instansi setuju tanpa surat resmi (2026-12-09) → pengecualian
+      Gmail diterima; satu-satunya data aplikasi di luar Indonesia.
 - [x] Authenticated Operator and Admin E2E pass on desktop and mobile on the
       ADR-008 stack (Better Auth + self-hosted PostgreSQL).
       `run-f13-04-e2e.mjs` dan `run-f13-05-e2e.mjs` 12/12 Chromium + Mobile
@@ -58,10 +61,11 @@ selesai (lihat di bawah).
       `docs/uat-report.md` `Completed / GO` 2026-12-08; residual diterima
       pemilik (OTP dapat masuk Spam, event Dispensasi/Revisi DIPA di luar
       cakupan).
-- [ ] 2026 regulatory parameters have source and approver recorded.
-      21 dari 74 parameter di `docs/regulatory-verification-2026.md` masih
-      `needs_verification` (REG-004, REV-005, DEV-004, ABS-006, KON-006,
-      TAG-003, UPT-006, OUT-004, REM-001..012, REM-014); approver belum bernama.
+- [x] 2026 regulatory parameters have source and approver recorded.
+      21 parameter tanpa naskah resmi (REG-004, REV-005, DEV-004, ABS-006,
+      KON-006, TAG-003, UPT-006, OUT-004, REM-001..012, REM-014) disetujui pemilik
+      produk 2026-12-09 tanpa surat resmi → `accepted_by_owner`; reminder register
+      yang belum ada di aplikasi tidak dipakai. Tidak ada lagi `needs_verification`.
       Lembar keputusan untuk approver: `docs/lembar-keputusan-parameter-2026.md`.
       REM-013 (kalender) `verified` 2026-12-09: SKB 2026/2027 diisi di production.
 

@@ -1041,10 +1041,12 @@ Route lama jangan dihapus. IA domain-centric diarsip di docs/future_plan.md.
   **Depends:** F13-00â€“F13-12
   **DoD:** Seluruh `V2-AC-01..24` pada `docs/revisi-v2/ACCEPTANCE-CRITERIA.md` memiliki bukti pass/fail, environment, owner defect, severity, dan keputusan rilis; acceptance criteria v1 yang historis tidak digunakan sebagai kontrak aktif.
 
-- [ ] **F13-14 â€” Verifikasi go-live regulasi dan data.** [Role: Product & IKPA Analyst]
+- [x] **F13-14 â€” Verifikasi go-live regulasi dan data.** [Role: Product & IKPA Analyst]
   **Files:** `docs/go-live-checklist.md`, `docs/regulatory-verification-2026.md`  
   **Depends:** F0-02, F13-13  
   **DoD:** Tidak ada parameter mandatory/score produksi berstatus belum diverifikasi; source dan approver tercatat.
+
+  **Evidence 2026-12-09:** `docs/go-live-checklist.md` `GO` (13/13 + 4 gate). Tidak ada parameter `needs_verification`: 45 `verified`, 21 `accepted_by_owner` (disetujui pemilik produk tanpa surat resmi, `docs/lembar-keputusan-parameter-2026.md`). Rincian: DEVLOG Session 337.
 
 ## 19. Urutan Milestone yang Disarankan
 

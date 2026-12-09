@@ -124,7 +124,7 @@ Konsekuensi:
 - Pengirim tampil sebagai "Simulator IKPA" dengan alamat `@gmail.com` (nama tampilan di kode sejak UAT-17, 2026-12-08); `NOTIFICATION_SENDER_EMAIL` harus sama dengan akun Gmail tersebut. Email dari akun Gmail baru dapat masuk folder Spam penerima (UAT-17); layar isian kode memberi petunjuk memeriksa Spam/Promosi dan menandai "Bukan spam".
 - App Password adalah secret: hanya di environment server, dicabut dan diganti bila bocor atau saat operator berganti.
 - Gmail SMTP dipakai permanen (keputusan pemilik 2026-11-18). Rencana memindahkan pengirim ke `notifikasi@ikpa.web.id` lewat Brevo free (SMTP-DOMAIN-01) dibatalkan karena akun gratis Brevo menampilkan logo Brevo di footer email. Opsi berdomain sendiri yang gratis lainnya juga gugur: Zoho Mail Free tanpa SMTP, Gmail "Kirim sebagai" `@ikpa.web.id` gagal DMARC, dan mail server di VPS terhalang port 25 Tencent. Bila kebutuhan berubah, penyedia dapat diganti cukup dengan mengganti variabel `SMTP_*`, tanpa perubahan kode.
-- Konfirmasi aturan instansi (F13-14) mencakup pemakaian Gmail ini.
+- Konfirmasi aturan instansi (F13-14) mencakup pemakaian Gmail ini. **2026-12-09:** setelah membandingkan SMTP di Indonesia (tidak ada yang gratis), pemilik tetap memakai Gmail dan menyatakan instansi setuju tanpa surat resmi; pengecualian ini diterima untuk go-live.
 
 ## Urutan pelaksanaan
 
